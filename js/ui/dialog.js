@@ -127,6 +127,11 @@ export function close() {
   if (cancelled) cancelled();
 }
 
+/** @returns {boolean} Whether the dialog is open. Requires `mount` to have run. */
+export function isOpen() {
+  return _backdrop.classList.contains('open');
+}
+
 function _handleConfirm() {
   const cb = _onConfirm;
   _onCancel = null;

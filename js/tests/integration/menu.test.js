@@ -1,8 +1,8 @@
 /**
  * @fileoverview Integration tests for the header menu and control
- * consolidation (HMI1–HMI24, tspec-hamburger-menu §3.1): the real app in a
+ * consolidation (HMI1–HMI34, tspec-hamburger-menu §3.1): the real app in a
  * sized iframe. Every test waits for `state.puzzle !== null` before acting,
- * except HMI12, which acts before the first puzzle on purpose.
+ * except HMI12 and HMI29, which act before the first puzzle on purpose.
  *
  * Keys are synthetic `KeyboardEvent`s dispatched on the frame's active
  * element. They run the app's listeners but never a browser default: a
@@ -104,6 +104,45 @@ describe('integration: header menu (HMI)', function () {
   const seedKiddie = (opts = {}) =>
     seedSavedGame({ givens: KIDDIE, solution: KIDDIE_SOLUTION, difficulty: 'easy', ...opts });
 
+  /** Seeds a game whose only empty cell is FIRST_EMPTY. */
+  function seedOneFromSolved() {
+    const entries = {};
+    for (let i = 0; i < 81; i++) {
+      if (KIDDIE[i] === '0' && i !== FIRST_EMPTY) entries[i] = Number(KIDDIE_SOLUTION[i]);
+    }
+    seedKiddie({ entries });
+  }
+
+  /**
+   * Nightmare often generates in under the busy card's 3 s delay here, and the
+   * pre-generation cache serves the next one at once, so the tspec's
+   * retry-on-real-generation precondition was never met. Instead the frame's
+   * worker drops every generation request from now on: a request that misses
+   * the cache stays pending until cancelled, and no new cache entry is primed.
+   */
+  function stallGeneration(r) {
+    const proto = r.win.Worker.prototype;
+    const post = proto.postMessage;
+    proto.postMessage = function (msg, ...rest) {
+      if (msg?.type === 'GEN_REQUEST') return undefined;
+      return post.call(this, msg, ...rest);
+    };
+  }
+
+  /** Starts a request with `start()` until the busy card's Cancel shows (≤ 3 requests). */
+  async function untilCancelShows(r, start) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const id = r.gs.getState().puzzle.id;
+      start();
+      const cancel = r.doc.querySelector('.busy-cancel');
+      await waitFor(() => !cancel.hidden || r.gs.getState().puzzle.id !== id ||
+        r.doc.querySelector('#modal-backdrop.open'), 25000, 'busy Cancel');
+      if (!cancel.hidden) return cancel;
+      if (r.doc.querySelector('#modal-backdrop.open')) r.$('modal-cancel').click();
+    }
+    throw new Error('busy Cancel never appeared in 3 requests');
+  }
+
   // ── Layout and the narrow rule ────────────────────────────────────────────
 
   it('HMI1: the menu button is the first tab stop and the menu overlays the board', async () => {
@@ -191,9 +230,10 @@ describe('integration: header menu (HMI)', function () {
     expect(r.gs.getState().selected, 'keyboard open keeps the selection').to.equal(empties[1]);
 
     const before = snapshot(r.gs);
-    for (const [k, mods] of [['5'], ['p'], ['c'], ['Backspace'], ['ArrowRight'], ['Home'], ['z', { ctrlKey: true }]]) {
+    for (const [k, mods] of [['5'], ['p'], ['c'], ['Backspace'], ['ArrowRight'], ['Home'], ['z', { ctrlKey: true }], ['m']]) {
       r.key(k, mods);
       if (k === 'c') expect(r.active()).to.equal(r.$('mi-theme-coffee'));
+      if (k === 'm') expect(r.active()).to.equal(r.$('mi-theme-minimalist'));
     }
     await appFrame(iframe);
     expect(snapshot(r.gs)).to.equal(before);
@@ -406,34 +446,6 @@ describe('integration: header menu (HMI)', function () {
 
   it('HMI14: busy Cancel returns focus to its origin', async function () {
     this.timeout(120000);
-    // Nightmare often generates in under the busy card's 3 s delay here, and the
-    // pre-generation cache serves the next one at once, so the tspec's
-    // retry-on-real-generation precondition was never met. Instead the frame's
-    // worker drops every generation request from now on: a request that misses
-    // the cache stays pending until cancelled, and no new cache entry is primed.
-    const stallGeneration = r => {
-      const proto = r.win.Worker.prototype;
-      const post = proto.postMessage;
-      proto.postMessage = function (msg, ...rest) {
-        if (msg?.type === 'GEN_REQUEST') return undefined;
-        return post.call(this, msg, ...rest);
-      };
-    };
-
-    /** Starts a request with `start()` until the busy card's Cancel shows (≤ 3 requests). */
-    async function untilCancelShows(r, start) {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const id = r.gs.getState().puzzle.id;
-        start();
-        const cancel = r.doc.querySelector('.busy-cancel');
-        await waitFor(() => !cancel.hidden || r.gs.getState().puzzle.id !== id ||
-          r.doc.querySelector('#modal-backdrop.open'), 25000, 'busy Cancel');
-        if (!cancel.hidden) return cancel;
-        if (r.doc.querySelector('#modal-backdrop.open')) r.$('modal-cancel').click();
-      }
-      throw new Error('busy Cancel never appeared in 3 requests');
-    }
-
     // (a) New Puzzle origin: Cancel takes focus itself.
     seedKiddie({ difficulty: 'nightmare' });
     let r = await boot(WIDE);
@@ -500,11 +512,7 @@ describe('integration: header menu (HMI)', function () {
   });
 
   it('HMI17: the win state with the menu open closes it and focuses New Puzzle', async () => {
-    const entries = {};
-    for (let i = 0; i < 81; i++) {
-      if (KIDDIE[i] === '0' && i !== FIRST_EMPTY) entries[i] = Number(KIDDIE_SOLUTION[i]);
-    }
-    seedKiddie({ entries });
+    seedOneFromSolved();
     const r = await boot(WIDE);
     r.openByKey();
     expect(r.menuOpen()).to.be.true;
@@ -666,5 +674,286 @@ describe('integration: header menu (HMI)', function () {
     // A shorthand holding var() leaves its longhands unset in the CSSOM.
     expect(visible.style.outline).to.equal('2px solid var(--accent)');
     expect(visible.style.outlineOffset).to.equal('3px');
+  });
+
+  // ── Global shortcut M (A1) ────────────────────────────────────────────────
+
+  function expectOpened(r, e, what) {
+    expect(r.menuOpen(), what).to.be.true;
+    expect(r.$('app-menu').hidden, what).to.be.false;
+    expect(r.active(), what).to.equal(r.$('mi-stats'));
+    expect([...r.doc.querySelectorAll('#app-menu .mi[tabindex="0"]')], what).to.deep.equal([r.$('mi-stats')]);
+    expect(e.defaultPrevented, what).to.be.true;
+  }
+
+  /** Presses M on the focused element and asserts that nothing happened. */
+  function expectIgnored(r, what) {
+    const focused = r.active();
+    const before = snapshot(r.gs);
+    const e = r.key('m');
+    expect(r.menuOpen(), what).to.be.false;
+    expect(r.active(), what).to.equal(focused);
+    expect(snapshot(r.gs), what).to.equal(before);
+    expect(e.defaultPrevented, what).to.be.false;
+  }
+
+  const blurAll = r => {
+    r.active().blur();
+    expect(r.active()).to.equal(r.doc.body);
+  };
+
+  /** Escape from the open menu lands on the menu button. */
+  function escapeToButton(r, what) {
+    r.key('Escape');
+    expect(r.menuOpen(), what).to.be.false;
+    expect(r.active(), what).to.equal(r.$('menu-button'));
+  }
+
+  /** Counts dispatches through the app's store until `remove()`. */
+  function countDispatches(gs) {
+    const orig = gs.dispatch;
+    const counter = { count: 0, remove: () => { gs.dispatch = orig; } };
+    gs.dispatch = action => { counter.count++; return orig(action); };
+    return counter;
+  }
+
+  it('HMI25: the menu button declares the shortcut', async () => {
+    const html = await (await fetch('/index.html')).text();
+    const source = new DOMParser().parseFromString(html, 'text/html');
+    const r = await boot(WIDE);
+    for (const [what, doc] of [['source', source], ['mounted', r.doc]]) {
+      const declaring = [...doc.querySelectorAll('[aria-keyshortcuts]')];
+      expect(declaring.map(el => el.id), what).to.deep.equal(['menu-button']);
+      expect(declaring[0].getAttribute('aria-keyshortcuts'), what).to.equal('M');
+      expect(declaring[0].getAttribute('aria-label'), what).to.equal('Menu');
+    }
+  });
+
+  it('HMI26: M opens the menu from every kind of focus', async () => {
+    const r = await boot(WIDE);
+    const notice = await r.win.eval("import('/js/ui/notice.js')");
+    const dismiss = () => r.doc.querySelector('#notice-root .notice-dismiss');
+    const before = snapshot(r.gs);
+    const cases = [
+      ['body', () => r.doc.body],
+      ['New Puzzle', () => r.$('btn-new')],
+      ['Pen/Pencil', () => r.$('btn-mode')],
+      ['grid', () => r.grid()],
+      ['menu button', () => r.$('menu-button')],
+      ['notice Dismiss', () => { notice.show('x'); return dismiss(); }],
+    ];
+    for (const [what, target] of cases) {
+      const el = target();
+      if (el === r.doc.body) blurAll(r);
+      else el.focus();
+      expect(r.active(), `${what} focused`).to.equal(el);
+
+      const dispatches = countDispatches(r.gs);
+      const e = r.key('m');
+      dispatches.remove();
+
+      expectOpened(r, e, what);
+      expect(dispatches.count, `${what} dispatches`).to.equal(0);
+      expect(snapshot(r.gs), what).to.equal(before);
+      escapeToButton(r, what);
+    }
+    expect(r.$('notice-root').hidden).to.be.false;
+    expect(dismiss(), 'notice still shown').to.exist;
+  });
+
+  it('HMI27: M keeps the cell selection', async () => {
+    const r = await boot(WIDE);
+    const { givens } = r.gs.getState().puzzle;
+    const empties = [...Array(81).keys()].filter(i => givens[i] === 0);
+    enter(iframe, empties[0], 1);
+    const cell = r.cell(empties[1]);
+
+    for (const [k, mods] of [['m'], ['M', { shiftKey: true }]]) {
+      r.gs.dispatch({ type: 'SELECT_CELL', index: empties[1] });
+      cell.focus();
+      const before = snapshot(r.gs);
+      expect(r.gs.getState().selected).to.equal(empties[1]);
+
+      expectOpened(r, r.key(k, mods), k);
+      expect(snapshot(r.gs), `${k}: after opening`).to.equal(before);
+      expect(cell.classList.contains('selected'), k).to.be.true;
+
+      escapeToButton(r, k);
+      expect(snapshot(r.gs), `${k}: after Escape`).to.equal(before);
+      expect(cell.classList.contains('selected'), k).to.be.true;
+    }
+  });
+
+  it('HMI28: M leaves an active coach session alone', async () => {
+    seedKiddie();
+    const r = await boot(WIDE);
+    r.$('btn-coach').click();
+    const session = r.gs.getState().coachSession;
+    expect(session, 'coach session').to.not.be.null;
+    const coached = [...session.coachedCells][0];
+    r.cell(coached).focus();
+    await appFrame(iframe);
+    const expectCoaching = what => {
+      expect(r.gs.getState().coachSession === session, `${what}: same session`).to.be.true;
+      expect(r.$('coach-panel-wrap').classList.contains('open'), `${what}: panel`).to.be.true;
+      expect(r.$('coach-overlay').classList.contains('visible'), `${what}: overlay`).to.be.true;
+      expect(r.$('btn-coach').classList.contains('coaching'), `${what}: button`).to.be.true;
+    };
+    expectCoaching('before');
+    const before = snapshot(r.gs);
+
+    expectOpened(r, r.key('m'));
+    await appFrame(iframe);
+    expectCoaching('menu open');
+
+    escapeToButton(r);
+    await appFrame(iframe);
+    expectCoaching('after Escape');
+    expect(snapshot(r.gs)).to.equal(before);
+  });
+
+  it('HMI29: M opens the menu before the first puzzle', async () => {
+    let r = null;
+    let pressed = null;
+    for (let attempt = 0; attempt < 3 && r === null; attempt++) {
+      iframe?.remove();
+      localStorage.clear();
+      localStorage.setItem(DIFF_KEY, JSON.stringify('hard'));
+      iframe = createApp('/index.html', WIDE);
+      await waitFor(() => iframe.contentDocument?.getElementById('mi-share'), 20000, 'menu mounted');
+      const candidate = rig(iframe);
+      blurAll(candidate);
+      pressed = candidate.key('m');
+      if (candidate.gs.getState().puzzle === null) r = candidate;
+    }
+    expect(r, 'M pressed before the first puzzle in 3 boots').to.not.be.null;
+
+    expectOpened(r, pressed);
+    for (const id of ['mi-share', 'mi-reset']) {
+      expect(r.$(id).getAttribute('aria-disabled'), id).to.equal('true');
+    }
+
+    await waitForPuzzle(iframe, 30000);
+    expect(r.menuOpen()).to.be.true;
+    for (const id of ['mi-share', 'mi-reset']) {
+      expect(r.$(id).hasAttribute('aria-disabled'), id).to.be.false;
+    }
+  });
+
+  it('HMI30: M opens the menu while generating, from body and from busy Cancel', async function () {
+    this.timeout(120000);
+    seedKiddie({ difficulty: 'nightmare' });
+    const r = await boot(WIDE);
+    stallGeneration(r);
+    const cancel = await untilCancelShows(r, () => { r.$('btn-new').focus(); r.$('btn-new').click(); });
+    await waitFor(() => r.active() === cancel, 2000, 'Cancel focused');
+
+    const expectOpensWhileGenerating = what => {
+      expectOpened(r, r.key('m'), what);
+      expect(r.gs.getState().generating, what).to.be.true;
+      expect(cancel.isConnected && !cancel.hidden, `${what}: Cancel shown`).to.be.true;
+      expect(r.$('mi-share').hasAttribute('aria-disabled'), what).to.be.false;
+      escapeToButton(r, what);
+      expect(r.gs.getState().generating, `${what}, after Escape`).to.be.true;
+    };
+    expectOpensWhileGenerating('from Cancel');
+    blurAll(r);
+    expectOpensWhileGenerating('from body');
+
+    cancel.click();
+    await appFrame(iframe);
+    expect(r.srText()).to.equal('Puzzle search cancelled.');
+  });
+
+  it('HMI31: M opens the menu in the win state', async () => {
+    seedOneFromSolved();
+    const r = await boot(WIDE);
+    enter(iframe, FIRST_EMPTY, Number(KIDDIE_SOLUTION[FIRST_EMPTY]));
+    expect(r.gs.getState().won).to.be.true;
+    // The banner moves focus one frame later; M before that is closed by it.
+    await waitFor(() => r.active() === r.$('btn-new'), 3000, 'focus on New Puzzle');
+
+    const e = r.key('m');
+    await appFrame(iframe);
+    expectOpened(r, e);
+    expect(r.gs.getState().won).to.be.true;
+    for (const id of ['mi-share', 'mi-reset']) {
+      expect(r.$(id).hasAttribute('aria-disabled'), id).to.be.false;
+    }
+  });
+
+  it('HMI32: M is left to the Difficulty selector and the share-link field', async () => {
+    const r = await boot(WIDE);
+    const { id } = r.gs.getState().puzzle;
+
+    // (a)
+    const select = r.$('difficulty-select');
+    const tier = select.value;
+    select.focus();
+    expect(r.active()).to.equal(select);
+    expectIgnored(r, '(a)');
+    expect(select.value).to.equal(tier);
+    expect(r.gs.getState().generating).to.not.be.ok;
+    expect(r.gs.getState().puzzle.id).to.equal(id);
+
+    // (b)
+    Object.defineProperty(r.win.navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { throw new Error('denied'); } },
+    });
+    clickMenuItem(iframe, 'mi-share');
+    const field = await waitFor(() => r.$('share-link-field'), 5000, 'link field');
+    await waitFor(() => r.active() === field, 2000, 'link field focused');
+    const url = field.value;
+    expectIgnored(r, '(b)');
+    expect(field.value).to.equal(url);
+    expect(field.isConnected && !r.$('notice-root').hidden, 'notice shown').to.be.true;
+
+    r.$('btn-new').focus();
+    expectOpened(r, r.key('m'), 'control');
+  });
+
+  it('HMI33: M is ignored while a confirmation is open, wherever focus is', async () => {
+    const r = await boot(WIDE);
+    const { id, givens } = r.gs.getState().puzzle;
+    enter(iframe, givens.findIndex(g => g === 0), 1);
+    r.$('btn-new').focus();
+    r.$('btn-new').click();
+    const expectIgnoredOverDialog = what => {
+      expectIgnored(r, what);
+      expect(r.doc.querySelector('#modal-backdrop.open'), what).to.exist;
+      expect(r.gs.getState().puzzle.id, what).to.equal(id);
+    };
+
+    r.$('modal-cancel').focus();
+    expectIgnoredOverDialog('Cancel');
+    r.$('modal-confirm').focus();
+    expectIgnoredOverDialog('confirm');
+    blurAll(r);
+    expectIgnoredOverDialog('body');
+
+    r.$('modal-cancel').focus();
+    r.key('Escape');
+    expect(r.doc.querySelector('#modal-backdrop.open')).to.be.null;
+    expectOpened(r, r.key('m'), 'after Escape');
+  });
+
+  it('HMI34: M is ignored while Statistics is open, wherever focus is', async () => {
+    const r = await boot(WIDE);
+    clickMenuItem(iframe, 'mi-stats');
+    const expectIgnoredOverStats = what => {
+      expectIgnored(r, what);
+      expect(r.doc.querySelector('#stats-backdrop.open'), what).to.exist;
+    };
+
+    expect(r.active()).to.equal(r.$('stats-close'));
+    expectIgnoredOverStats('Close');
+    blurAll(r);
+    expectIgnoredOverStats('body');
+
+    r.$('stats-close').focus();   // Escape on body does not close Statistics
+    r.key('Escape');
+    expect(r.doc.querySelector('#stats-backdrop.open')).to.be.null;
+    expectOpened(r, r.key('m'), 'after Escape');
   });
 });

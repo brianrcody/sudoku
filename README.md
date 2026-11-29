@@ -42,8 +42,9 @@ says so honestly and offers the hardest one it generated instead.
   game is in progress
 
 **Menu** — the header's menu button (☰) holds Statistics… (a dialog), Share puzzle, Reset
-puzzle…, the theme choices, and the Left-handed setting. It is keyboard operable (arrow
-keys, Home/End, type-ahead, Escape) and follows the ARIA menu-button pattern.
+puzzle…, the theme choices, and the Left-handed setting. `M` opens it from anywhere on the
+page except a form control or an open dialog. It is keyboard operable (arrow keys, Home/End,
+type-ahead, Escape) and follows the ARIA menu-button pattern.
 
 **Visual themes** — Minimalist, Coffee Shop, School, Digital Terminal, Mountain, chosen in
 the menu. Theme persisted in a cookie; applied before first paint (no flash).

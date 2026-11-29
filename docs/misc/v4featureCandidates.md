@@ -128,6 +128,26 @@ with red/green error highlighting). Separate from general theme selection.
 
 ---
 
+## Before V4 Closes — Review With the Product Director
+
+Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
+`aspec-hamburger-menu.md` §18, `review-hamburger-menu-v3.md`.
+
+- **Single-letter shortcuts and WCAG 2.1.4** (fspec-008 §14 N2): `P`, `C` and `M` cannot be
+  turned off or remapped. Decide whether to add a setting.
+- **Dialogs do not isolate keys:** clicking the Statistics text moves focus to `body`, so
+  Escape does not close it and game keys reach the board; game keys also reach the board
+  from the confirmation dialog.
+- **Modified `P` and `C`:** Ctrl+P toggles the mode; Ctrl+C runs Coach (from reading the
+  code).
+- **Held Enter on the menu button** opens the menu, then activates Statistics….
+- **Right-click with the menu open** leaves it open with focus on `body`; Escape then does
+  not close it (Escape part from reading the code).
+- **Late cell focus:** `M` within about 10 ms of an arrow key or Home is lost. Low player
+  impact; under consideration as a cleanup.
+
+---
+
 ## Post-V4 Engineering — Point Release Candidate
 
 ### Code Coverage to 100% Branch

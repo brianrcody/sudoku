@@ -2,16 +2,18 @@
  * @fileoverview Header menu button and menu (fspec-008 §4, §5).
  *
  * Owns `#menu-button` and the contents of `#app-menu`: open/close, roving
- * focus, type-ahead, game-shortcut suppression, item state (`aria-checked`,
- * `aria-disabled`) and the narrow-viewport rule for Left-handed. Statistics,
- * sharing, resetting, themes and handedness arrive as injected hooks, so this
- * module imports no other UI module.
+ * focus, type-ahead, the global `M` shortcut, game-shortcut suppression, item
+ * state (`aria-checked`, `aria-disabled`) and the narrow-viewport rule for
+ * Left-handed. Statistics, sharing, resetting, themes, handedness and whether a
+ * dialog is open arrive as injected hooks, so this module imports no other UI
+ * module.
  */
 
 /** The narrow breakpoint; the same query the CSS uses to hide Left-handed. */
 export const NARROW_QUERY = '(max-width: 720px)';
 
 const RELEVANT_KEYS = new Set(['puzzle', 'won']);
+const FORM_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
 
 let _root, _button, _menu, _items, _handItem, _themeItems;
 let _statsItem, _shareItem, _resetItem;
@@ -38,6 +40,8 @@ let _current = null;
  * @param {{ isLeft: function(): boolean, toggle: function(): void }} hooks.hand
  * @param {function(): (HTMLElement|null)} hooks.nextFocus - The Tab stop after the
  *   menu button (the Difficulty selector).
+ * @param {function(): boolean} hooks.modalOpen - Whether a modal dialog is open; the
+ *   `M` shortcut does nothing while it is.
  * @param {MediaQueryList} [hooks.media] - Narrow-viewport query; defaults to
  *   `matchMedia(NARROW_QUERY)`. Injected for tests.
  */
@@ -94,6 +98,8 @@ export function mount(root, gameState, hooks) {
     const active = document.activeElement;
     if (!active || active === document.body || _menu.contains(active)) _button.focus();
   });
+
+  document.addEventListener('keydown', _onShortcut);
 
   _media.addEventListener('change', _onMediaChange);
 
@@ -299,9 +305,19 @@ function _onMenuKeydown(e) {
 
   if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
-    _typeAhead(e.key.toLowerCase(), visible, idx);
+    // A held M that opened the menu must not walk on to a theme item.
+    if (!e.repeat) _typeAhead(e.key.toLowerCase(), visible, idx);
   }
   // Anything else keeps its browser default; the game never sees it.
+}
+
+/** M opens the menu from anywhere on the page (fspec-008 §9.2). */
+function _onShortcut(e) {
+  if (e.key !== 'm' && e.key !== 'M') return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (FORM_TAGS.has(e.target.tagName) || _hooks.modalOpen()) return;
+  e.preventDefault();
+  _open('first');
 }
 
 function _typeAhead(ch, visible, idx) {

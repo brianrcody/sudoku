@@ -1,5 +1,5 @@
 /**
- * @fileoverview System tests (SYS1–SYS10; HMS1–HMS2, tspec-hamburger-menu §3.2).
+ * @fileoverview System tests (SYS1–SYS10; HMS1–HMS3, tspec-hamburger-menu §3.2).
  *
  * SYS1: Full Kiddie solve. Generation is not seeded; the test solves whatever
  * Kiddie puzzle arrives, using the solution in the exposed game state.
@@ -362,7 +362,7 @@ describe('system tests: left-hand layout', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Header menu (HMS1–HMS2, tspec-hamburger-menu §3.2)
+// Header menu (HMS1–HMS3, tspec-hamburger-menu §3.2)
 // ---------------------------------------------------------------------------
 
 describe('system tests: header menu', function () {
@@ -510,5 +510,70 @@ describe('system tests: header menu', function () {
     r.$('modal-cancel').click();
     expect(r.active()).to.equal(button);
     expect(board()).to.equal(before);
+  });
+
+  it('HMS3: a keyboard player works through the menu with M', async () => {
+    const r = await bootMenu({ width: 1100, height: 900 });
+    const { givens } = r.gs.getState().puzzle;
+    const empties = [...Array(81).keys()].filter(i => givens[i] === 0);
+    const button = r.$('menu-button');
+    enter(iframe, empties[0], 1);
+    r.gs.dispatch({ type: 'SELECT_CELL', index: empties[1] });
+    r.doc.querySelector(`.cell[data-index="${empties[1]}"]`).focus();
+
+    const board = () => {
+      const s = r.gs.getState();
+      return JSON.stringify([s.selected, [...s.pen], [...s.pencil]]);
+    };
+    const before = board();
+    const expectBoardKept = what => expect(board(), what).to.equal(before);
+    const openWithM = what => {
+      r.key('m');
+      expect(r.menuOpen(), what).to.be.true;
+      expect(r.active(), what).to.equal(r.$('mi-stats'));
+      expectBoardKept(what);
+    };
+    const escapeToButton = what => {
+      r.key('Escape');
+      expect(r.active(), what).to.equal(button);
+      expect(r.menuOpen(), what).to.be.false;
+      expectBoardKept(what);
+    };
+    const expectMIgnored = what => {
+      const focused = r.active();
+      r.key('m');
+      expect(r.menuOpen(), what).to.be.false;
+      expect(r.active(), what).to.equal(focused);
+      expectBoardKept(what);
+    };
+
+    expect(r.gs.getState().selected).to.equal(empties[1]);
+
+    // Mountain by type-ahead with the key that opened the menu.
+    openWithM('from the cell');
+    r.key('m');
+    r.key('m');
+    expect(r.active()).to.equal(r.$('mi-theme-mountain'));
+    r.key('Enter');
+    expect(r.doc.body.classList.contains('theme-mountain')).to.be.true;
+    escapeToButton('after Mountain');
+
+    openWithM('for Statistics');
+    r.key('Enter');
+    expect(r.$('stats-backdrop').classList.contains('open')).to.be.true;
+    expectMIgnored('in Statistics');
+    expect(r.$('stats-backdrop').classList.contains('open')).to.be.true;
+    escapeToButton('after Statistics');
+
+    openWithM('for Reset');
+    r.key('r');
+    r.key('Enter');
+    expect(r.doc.querySelector('#modal-backdrop.open')).to.exist;
+    expectMIgnored('in the Reset confirmation');
+    expect(r.doc.querySelector('#modal-backdrop.open')).to.exist;
+    escapeToButton('after Reset');
+    expect(r.doc.querySelector('#modal-backdrop.open')).to.be.null;
+
+    openWithM('after the dialogs');
   });
 });

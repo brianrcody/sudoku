@@ -1,8 +1,8 @@
 /**
- * @fileoverview Unit tests for js/ui/dialog.js (UD1–UD17; UD14–UD17 tspec-hamburger-menu §2.7).
+ * @fileoverview Unit tests for js/ui/dialog.js (UD1–UD21; UD14–UD21 tspec-hamburger-menu §2.7).
  */
 
-import { mount, open, close } from '../../ui/dialog.js';
+import { mount, open, close, isOpen } from '../../ui/dialog.js';
 
 describe('ui/dialog.js', () => {
   let root;
@@ -220,6 +220,50 @@ describe('ui/dialog.js', () => {
       mount(root, {});
       expect(() => openPlain()).not.to.throw();
       expect(root.querySelector('#modal-backdrop').classList.contains('open')).to.be.true;
+    });
+  });
+
+  // ── isOpen (tspec-hamburger-menu §2.7, A1) ────────────────────────────────
+
+  describe('isOpen', () => {
+    it('UD18: isOpen follows open, Cancel and Escape', () => {
+      const seen = [isOpen()];
+      openTestDialog();
+      seen.push(isOpen());
+      root.querySelector('#modal-cancel').click();
+      seen.push(isOpen());
+      openTestDialog();
+      root.querySelector('#modal-backdrop')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      seen.push(isOpen());
+      expect(seen).to.deep.equal([false, true, false, false]);
+    });
+
+    it('UD19: isOpen is false once confirmed', () => {
+      const seen = [];
+      openTestDialog({ onConfirm: () => seen.push(isOpen()) });
+      root.querySelector('#modal-confirm').click();
+      seen.push(isOpen());
+      expect(seen).to.deep.equal([false, false]);
+    });
+
+    it('UD20: isOpen is false when onCancel runs', () => {
+      const seen = [];
+      open({
+        title: 'T', body: 'B', confirmLabel: 'OK',
+        onConfirm: () => {}, onCancel: () => seen.push(isOpen()),
+      });
+      root.querySelector('#modal-cancel').click();
+      expect(seen).to.deep.equal([false]);
+    });
+
+    it('UD21: isOpen stays true when a second open replaces the first', () => {
+      openTestDialog();
+      expect(isOpen(), 'first open').to.be.true;
+      openTestDialog();
+      expect(isOpen(), 'second open').to.be.true;
+      root.querySelector('#modal-cancel').click();
+      expect(isOpen(), 'after Cancel').to.be.false;
     });
   });
 });

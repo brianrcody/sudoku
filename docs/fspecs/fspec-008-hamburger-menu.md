@@ -1,10 +1,15 @@
 # Functional Spec: Hamburger Menu and Control Consolidation
 **ID:** fspec-008-hamburger-menu
-**Status:** Final
-**Date:** 2026-11-27
+**Status:** Final; amendment A1 (2026-11-28) implemented; Reviewer, QE and Product Director UX sign-off complete
+**Date:** 2026-11-27 (amended 2026-11-28)
 **Author:** Functional Designer
 **Based on:** rspec-008-hamburger-menu; visual reference `docs/mockups/hamburger-menu-v1.html`
 (Option B)
+
+> **Amendment A1 2026-11-28: global menu shortcut.** `M` opens the menu from
+> anywhere on the page, replacing the no-shortcut rule in §9.2. Touches §4.1, §4.2, §9.1,
+> §9.2, §11, §12 and §14, plus auto-repeat in §4.4. Architect issues O5–O9 resolved in place
+> 2026-11-28 (aspec-hamburger-menu §17). Visual Designer not engaged: no visible hint.
 
 ---
 
@@ -148,6 +153,7 @@ elsewhere during generation. This spec records that as current behavior and flag
 - Always enabled, including while a puzzle is generating and before the first puzzle has
   loaded.
 - It is a normal Tab stop, and the first one on the page.
+- It declares its shortcut with `aria-keyshortcuts="M"` (§9.2, A1).
 - The button shows an open state while the menu is open (Visual Designer).
 
 ### 4.2 Opening
@@ -158,6 +164,7 @@ elsewhere during generation. This spec records that as current behavior and flag
 | Enter or Space on the focused button | Menu opens; focus moves to the first visible item |
 | ArrowDown on the focused button | Menu opens; focus moves to the first visible item |
 | ArrowUp on the focused button | Menu opens; focus moves to the last visible item |
+| **M** pressed anywhere the shortcut applies (§9.2, A1) | Menu opens; focus moves to the first visible item |
 
 The first visible item is always Statistics…. The last visible item is Left-handed on
 wide viewports and Mountain (the last theme) on narrow ones.
@@ -195,7 +202,7 @@ between items.
 | Home | First visible item |
 | End | Last visible item |
 | Enter or Space | Activate the focused item (§5) |
-| A printable character | Type-ahead: focus moves to the next visible item, after the focused one and wrapping, whose visible label starts with that character (case-insensitive). No match: nothing happens |
+| A printable character | Type-ahead: focus moves to the next visible item, after the focused one and wrapping, whose visible label starts with that character (case-insensitive). No match: nothing happens. Auto-repeat from a held key does nothing (A1) |
 | ArrowLeft, ArrowRight | Nothing |
 | Escape, Tab, Shift+Tab | See §4.3 |
 
@@ -490,14 +497,47 @@ While focus is on a menu item, keys act on the menu (§4.4) and never on the gam
 | Ctrl+Z / Cmd+Z | Nothing; no undo |
 | Escape | Closes the menu (§4.3) |
 
+`M` follows the same rule. With a menu item focused it is type-ahead and moves to
+the next matching item (Minimalist or Mountain). It does not close or reopen the menu. Escape closes it (§4.3). (A1)
+
 This overrides fspec-002 §3.1, which lets `C` fire whenever a non-text element has focus,
 and fspec-001 §5.2 for these keys. With focus on the closed menu button, every shortcut
 behaves as on any other button today.
 
-### 9.2 No shortcut for the menu
+### 9.2 Menu shortcut: M (A1)
 
-No key opens the menu from elsewhere on the page. The menu, Theme and Left-handed gain no
-shortcuts (fspec-004 §7 already excludes one for Left-handed).
+*Amended 2026-11-28. Previously: no key opened the menu from elsewhere on the page.*
+
+**M** opens the menu from anywhere on the page, with the same result as Enter on the menu
+button (§4.2): the menu opens and focus moves to the first visible item (Statistics…).
+
+| Condition | M does |
+|---|---|
+| Menu closed; focus anywhere except a form control, or on nothing | Opens the menu (§4.2) |
+| Focus on the closed menu button | Opens the menu, as Enter would |
+| Focus in a form control (text field, Difficulty selector) | Nothing from the app; the control keeps the key. Same guard as `P` (fspec-001 §5.2) |
+| A menu item has focus | Type-ahead only (§4.4, §9.1). The menu stays open |
+| A dialog is open (confirmation or Statistics) | Nothing. The shortcut is ignored while a dialog is open, wherever focus is (§11) |
+| Ctrl, Cmd or Alt held | Nothing; the browser or OS keeps the combination |
+| Key auto-repeat (M held down) | Nothing after the first press; repeats neither open the menu nor drive type-ahead |
+| Shift held or Caps Lock on | Same as M. Matching ignores case, like `P` and `C` |
+| Before the first puzzle loads, while generating, in the win state | Opens the menu. The menu button is always enabled (§4.1) |
+
+Opening with M does not change the cell selection, as with any keyboard opening (§4.2).
+Closing is unchanged (§4.3): Escape closes the menu and focus goes to the menu button,
+not back to wherever M was pressed.
+
+The menu button exposes the shortcut through `aria-keyshortcuts="M"` (§4.1). No visible
+hint is required by this spec. The Visual Designer may add one, such as a tooltip.
+
+Theme and Left-handed still have no shortcuts of their own (fspec-004 §7 excludes one for
+Left-handed).
+
+**Rationale for M:** it fits the `P` and `C` pattern: one letter, mnemonic (M for Menu),
+and no browser or OS binding. Rejected: F10, which Chrome and Firefox bind to their own
+menus; Escape, which should only dismiss and would complicate §9.3; `?`, which
+conventionally means help; and Alt+M, which macOS turns into `µ` and which is harder to
+discover.
 
 ### 9.3 Escape precedence
 
@@ -534,7 +574,10 @@ No announcement on page load.
 | Case | Behavior |
 |---|---|
 | Menu open when a confirmation dialog opens without player action (fspec-006 §4.3 replace confirmation, fspec-003 §5.4 substitute offer) | The menu closes first. The dialog takes focus. When the dialog closes, focus returns to the menu button, not to the hidden item that had focus |
-| Opening the menu while any dialog is open | Not possible: the modal dialog makes the header inert |
+| Opening the menu while any dialog is open | Not possible: the dialog is modal. The M shortcut is ignored while any dialog is open (§9.2) |
+| M pressed while the menu is open and focus is outside it | Tab and outside clicks close the menu, but a right-click on empty page area can leave it open with focus elsewhere. Focus moves to the first visible item and the menu stays open (A1) |
+| M pressed during an active coach session | Opens the menu. The coach session is unaffected, as below (A1) |
+| M with a screen reader in browse mode | The screen reader takes the key, as it does for `P` and `C`. The shortcut works in focus or application mode, and `aria-keyshortcuts` announces it on the menu button (A1) |
 | Menu open when a puzzle finishes generating or loading | The menu stays open and focus stays in it: the §3.4 guard does not move focus to the grid. Share puzzle and Reset puzzle… become enabled if they were disabled. The Statistics dialog, opened later, marks the new tier |
 | Menu open when generation starts | Only reachable through developer tools or a share-link load, since starting a game from the cluster closes the menu first. The menu stays open; Share stays enabled (a puzzle is still on the board) |
 | Menu open when the win state begins | Not reachable through normal input: every move closes the menu first. If it happens (developer tools), the menu closes and focus goes to New Puzzle (R3) |
@@ -574,6 +617,7 @@ No announcement on page load.
 | fspec-001 §14.4 | Dialog close returns focus to the trigger | Unchanged for dialogs opened from on-page controls; menu-launched dialogs per §8. This is the rule wherever fspec-001 §9.1–9.2 said otherwise |
 | fspec-001 §14.1 (number pad) | Number pad exposed as a toolbar (code) | A labelled group, "Number pad", with no arrow-key movement inside it (§7.3, R10) |
 | fspec-001 §5.2, fspec-002 §3.1 | Shortcuts (including `C`) fire while a button has focus | Not while a menu item has focus (§9.1) |
+| fspec-001 §5.2 | Shortcut table: digits, arrows, Backspace/Delete, Tab, P, C, Enter/Space, Ctrl/Cmd+Z, Home | Adds **M**, which opens the menu (§9.2, A1) |
 | fspec-002 §3.1 | Coach "alongside the Hint button" | Coach above Hint in column 1 (§7.1); Tab order per §7.2 |
 | fspec-004 §1 | Control panel includes the action row and statistics panel | Control panel is the number pad only |
 | fspec-004 §2.1 | Header switch left of the theme selector | Menu item under Settings (§5.6) |
@@ -660,6 +704,13 @@ path takes focus back unconditionally, as today. Applying the same guard there w
 the two paths consistent and stop a slow generation from pulling focus out of the grid or
 the menu. *Resolved 2026-11-27: keep today's behavior.* The Product Director directed
 that Difficulty-change focus stay as it is.
+
+**N2. Character-key shortcuts and WCAG 2.1.4 (A1, non-blocking).** `M` is the third
+page-wide single-letter shortcut, after `P` and `C`. WCAG 2.1.4 asks that such
+shortcuts can be turned off or remapped, or fire only while their component has focus.
+None of the three does. This predates A1 and A1 makes it slightly broader. A possible
+later fix is a "Keyboard shortcuts" on/off item in the menu's Settings section. Decision
+deferred to the Product Director.
 
 ---
 

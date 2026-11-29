@@ -187,6 +187,7 @@ On desktop, the following keyboard shortcuts are supported:
 | Tab / Shift+Tab              | Move to next/previous focusable element (standard browser tab order) |
 | **P**                        | Toggle Pen/Pencil mode                             |
 | **C**                        | Invoke Coach (see fspec-002-coach)                 |
+| **M**                        | Open the menu (see fspec-008 §9.2)                 |
 | Enter or Space (on a button) | Activate the focused button                        |
 | Ctrl+Z (Win/Linux) or Cmd+Z (Mac) | Undo last move (see §9.7)               |
 | **Home**                     | Focus index 0 (row 1, column 1), regardless of given status |

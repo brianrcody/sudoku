@@ -8,11 +8,11 @@
 import { initTheme, applyTheme, currentTheme, THEME_OPTIONS } from './ui/themes.js';
 import { initHandedness, getHandedness, toggleHandedness } from './ui/handedness.js';
 import { mount as mountSrLive, announce } from './ui/srLive.js';
-import { mount as mountDialog, open as openDialog, close as closeDialog } from './ui/dialog.js';
+import { mount as mountDialog, open as openDialog, close as closeDialog, isOpen as isDialogOpen } from './ui/dialog.js';
 import { mount as mountGrid } from './ui/grid.js';
 import { mount as mountNumpad } from './ui/numpad.js';
 import { mount as mountControls } from './ui/controls.js';
-import { mount as mountStats, open as openStats, close as closeStats } from './ui/stats.js';
+import { mount as mountStats, open as openStats, close as closeStats, isOpen as isStatsOpen } from './ui/stats.js';
 import { mount as mountMenu, close as closeMenu } from './ui/menu.js';
 import { createRequestFocus } from './ui/requestFocus.js';
 import { mount as mountWinBanner } from './ui/winBanner.js';
@@ -210,6 +210,7 @@ mountMenu(document.getElementById('menu-root'), gameState, {
   themes: { options: THEME_OPTIONS, current: currentTheme, apply: v => applyTheme('theme-' + v) },
   hand: { isLeft: () => getHandedness() === 'left', toggle: toggleHandedness },
   nextFocus: () => document.getElementById('difficulty-select'),
+  modalOpen: () => isDialogOpen() || isStatsOpen(),
 });
 
 const focusAfterRequest = createRequestFocus({

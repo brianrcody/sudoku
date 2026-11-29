@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unit tests for js/ui/menu.js (MN1–MN116, tspec-hamburger-menu §2.1).
+ * @fileoverview Unit tests for js/ui/menu.js (MN1–MN136, tspec-hamburger-menu §2.1).
  *
  * Every test mounts a fresh rig (§1.2): the static `.menu-wrap` markup of
  * aspec §3.2, outside targets, stub hooks and a fake MediaQueryList. menu.js
@@ -69,7 +69,7 @@ describe('ui/menu.js', () => {
     wrap.innerHTML = `
       <button type="button" class="menu-button" id="menu-button"
               aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu"
-              aria-label="Menu"></button>
+              aria-label="Menu" aria-keyshortcuts="M"></button>
       <div class="app-menu" id="app-menu" role="menu" aria-label="Menu" hidden></div>`;
     const next = document.createElement('select');
     next.id = 't-next';
@@ -100,6 +100,7 @@ describe('ui/menu.js', () => {
       toggle: () => { calls.toggle++; isLeft = !isLeft; },
       set: v => { isLeft = v; },
     };
+    const modal = { open: false };
     const fakeMedia = media === undefined ? makeMedia(narrow) : media;
     const hooks = {
       onStatistics: record(calls.statistics),
@@ -108,6 +109,7 @@ describe('ui/menu.js', () => {
       themes,
       hand,
       nextFocus: nextFocus ?? (() => next),
+      modalOpen: () => modal.open,
     };
     if (fakeMedia !== null) hooks.media = fakeMedia;
 
@@ -115,7 +117,7 @@ describe('ui/menu.js', () => {
 
     const $ = id => document.getElementById(id);
     rig = {
-      wrap, gs, calls, themes, hand, media: fakeMedia, next, outside, area, sr, $,
+      wrap, gs, calls, themes, hand, modal, media: fakeMedia, next, outside, area, sr, $,
       button: $('menu-button'),
       menu: $('app-menu'),
       items: () => [...$('app-menu').querySelectorAll('.mi')],
@@ -663,6 +665,7 @@ describe('ui/menu.js', () => {
       ['1'], ['9'], ['c'], ['C'], ['p'], ['P'], ['Backspace'], ['Delete'],
       ['ArrowLeft'], ['ArrowRight'], ['ArrowUp'], ['ArrowDown'], ['Home'], ['End'],
       ['z', { ctrlKey: true }], ['z', { metaKey: true }], ['m', { altKey: true }], ['F5'],
+      ['m'], ['M'],
     ];
 
     it('MN60: no key pressed on a focused item reaches a document or window listener', () => {
@@ -1078,6 +1081,246 @@ describe('ui/menu.js', () => {
       };
       expect(down(rig.$('mh-settings')).defaultPrevented).to.be.true;
       expect(down(rig.$('mi-theme-school')).defaultPrevented).to.be.false;
+    });
+  });
+
+  // ── M. Global shortcut (A1) ───────────────────────────────────────────────
+
+  describe('global shortcut M', () => {
+    /** Leaves nothing focused, so M is dispatched on body. */
+    const blurAll = () => {
+      active().blur();
+      expect(active()).to.equal(document.body);
+    };
+    const expectOnFirstItem = e => {
+      expect(rig.menu.hidden).to.be.false;
+      expect(rig.button.getAttribute('aria-expanded')).to.equal('true');
+      expect(active()).to.equal(rig.$('mi-stats'));
+      expect(tabStops()).to.deep.equal([rig.$('mi-stats')]);
+      expect(e.defaultPrevented).to.be.true;
+    };
+    const expectClosedWithFocus = (focused, what) => {
+      expect(rig.menu.hidden, what).to.be.true;
+      expect(rig.button.getAttribute('aria-expanded'), what).to.equal('false');
+      expect(active(), what).to.equal(focused);
+    };
+    function expectIgnored(el, k, mods, what = k) {
+      const focused = active();
+      const e = key(el, k, mods);
+      expectClosedWithFocus(focused, what);
+      expect(e.defaultPrevented, what).to.be.false;
+    }
+    /** The positive control: a plain M from body opens the menu. */
+    function expectControlOpens() {
+      blurAll();
+      expectOnFirstItem(key(document.body, 'm'));
+    }
+    const clickSpy = el => {
+      const spy = { count: 0 };
+      el.addEventListener('click', () => { spy.count++; });
+      return spy;
+    };
+
+    it('MN120: m with nothing focused opens the menu on the first item', () => {
+      makeMenuRig();
+      blurAll();
+      expectOnFirstItem(key(document.body, 'm'));
+      expect(rig.gs.dispatch.calls).to.deep.equal([]);
+    });
+
+    it('MN121: matching ignores case, Shift and Caps Lock', () => {
+      makeMenuRig();
+      for (const [k, mods] of [['M'], ['M', { shiftKey: true }], ['m', { shiftKey: true }]]) {
+        blurAll();
+        expectOnFirstItem(key(document.body, k, mods));
+        key(active(), 'Escape');
+        expect(isOpen()).to.be.false;
+      }
+    });
+
+    it('MN122: m from an element elsewhere on the page opens the menu', () => {
+      makeMenuRig();
+      const clicks = clickSpy(rig.outside);
+      rig.outside.focus();
+      expectOnFirstItem(key(active(), 'm'));
+      expect(clicks.count).to.equal(0);
+    });
+
+    it('MN123: m on the closed menu button opens the menu', () => {
+      makeMenuRig();
+      const clicks = clickSpy(rig.button);
+      rig.button.focus();
+      expectOnFirstItem(key(active(), 'm'));
+      expect(clicks.count).to.equal(0);
+    });
+
+    it('MN124: Escape after opening with m returns to the menu button', () => {
+      makeMenuRig();
+      rig.outside.focus();
+      expectOnFirstItem(key(active(), 'm'));
+      key(active(), 'Escape');
+      expectClosedWithFocus(rig.button);
+    });
+
+    for (const mods of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true, altKey: true }]) {
+      it(`MN125: m with ${Object.keys(mods).join('+')} is ignored`, () => {
+        makeMenuRig();
+        blurAll();
+        expectIgnored(document.body, 'm', mods);
+        expectControlOpens();
+      });
+    }
+
+    it('MN126: an auto-repeated m does not open the menu', () => {
+      makeMenuRig();
+      blurAll();
+      expectIgnored(active(), 'm', { repeat: true }, 'body');
+      rig.button.focus();
+      expectIgnored(active(), 'm', { repeat: true }, 'menu button');
+      rig.outside.focus();
+      expectIgnored(active(), 'm', { repeat: true }, 'outside button');
+      expectControlOpens();
+    });
+
+    const FORM_CONTROLS = {
+      'a text input': () => document.createElement('input'),
+      'a read-only input': () => Object.assign(document.createElement('input'), { readOnly: true }),
+      'a select': () => rig.next,
+      'a textarea': () => document.createElement('textarea'),
+    };
+    for (const [what, make] of Object.entries(FORM_CONTROLS)) {
+      it(`MN127: ${what} keeps m`, () => {
+        makeMenuRig();
+        const control = make();
+        if (!control.isConnected) {
+          document.body.appendChild(control);
+          cleanups.push(() => control.remove());
+        }
+        control.focus();
+        expect(active()).to.equal(control);
+        expectIgnored(control, 'm');
+        expectControlOpens();
+      });
+    }
+
+    it('MN128: m is ignored while a dialog is open', () => {
+      makeMenuRig();
+      rig.modal.open = true;
+      blurAll();
+      expectIgnored(active(), 'm', {}, 'body');
+      rig.outside.focus();
+      expectIgnored(active(), 'm', {}, 'outside button');
+      rig.modal.open = false;
+      expectControlOpens();
+    });
+
+    it('MN129: other keys and keyless keydowns do not open the menu', () => {
+      makeMenuRig();
+      blurAll();
+      for (const k of ['n', 'N', 'µ', 'Enter', 'Escape', 'Alt']) expectIgnored(document.body, k);
+      // P and C belong to other modules, whose document listeners left by
+      // earlier test files may prevent them; only the menu is judged.
+      for (const k of ['p', 'c']) {
+        key(document.body, k);
+        expectClosedWithFocus(document.body, k);
+      }
+
+      const errors = [];
+      const onError = e => errors.push(e.message);
+      window.addEventListener('error', onError);
+      cleanups.push(() => window.removeEventListener('error', onError));
+      const keyless = new Event('keydown', { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(keyless);
+      expectClosedWithFocus(document.body, 'keyless');
+      expect(keyless.defaultPrevented).to.be.false;
+      expect(errors).to.deep.equal([]);
+
+      expectControlOpens();
+    });
+
+    const GAME_STATES = [
+      ['before the first puzzle', { puzzle: null }, true],
+      ['while generating', { generating: true }, false],
+      ['in the win state', { won: true }, false],
+    ];
+    for (const [what, fields, disabled] of GAME_STATES) {
+      it(`MN130: m opens ${what} and changes no state`, () => {
+        makeMenuRig();
+        Object.assign(rig.gs.getState(), fields);
+        const before = { ...rig.gs.getState() };
+        blurAll();
+        expectOnFirstItem(key(document.body, 'm'));
+        for (const id of ['mi-share', 'mi-reset']) {
+          expect(rig.$(id).getAttribute('aria-disabled') === 'true', id).to.equal(disabled);
+        }
+        expect(rig.gs.getState()).to.deep.equal(before);
+        expect(rig.gs.dispatch.calls).to.deep.equal([]);
+      });
+    }
+
+    it('MN131: holding m opens the menu and stays on Statistics', () => {
+      makeMenuRig();
+      blurAll();
+      key(document.body, 'm');
+      for (let i = 0; i < 5; i++) key(active(), 'm', { repeat: true });
+      expect(isOpen()).to.be.true;
+      expect(active()).to.equal(rig.$('mi-stats'));
+    });
+
+    it('MN132: m on a focused item is type-ahead only', () => {
+      makeMenuRig();
+      openByClick();
+      const spy = docKeySpy();
+      cleanups.push(spy.remove);
+      for (const [k, id] of [['m', 'mi-theme-minimalist'], ['M', 'mi-theme-mountain']]) {
+        const e = key(active(), k);
+        expect(active(), k).to.equal(rig.$(id));
+        expect(e.defaultPrevented, k).to.be.true;
+      }
+      expect(isOpen()).to.be.true;
+      expect([spy.document, spy.window]).to.deep.equal([0, 0]);
+    });
+
+    it('MN133: an auto-repeated letter in the menu is consumed but does not move focus', () => {
+      makeMenuRig();
+      openByClick();
+      for (const k of ['m', 's', 'x']) {
+        const e = key(active(), k, { repeat: true });
+        expect(active(), k).to.equal(rig.$('mi-stats'));
+        expect(e.defaultPrevented, k).to.be.true;
+        expect(isOpen(), k).to.be.true;
+      }
+      key(active(), 'm');
+      expect(active()).to.equal(rig.$('mi-theme-minimalist'));
+    });
+
+    it('MN134: the repeat guard is limited to type-ahead', () => {
+      makeMenuRig();
+      openByClick();
+      for (const [k, id] of [['ArrowDown', 'mi-share'], ['ArrowDown', 'mi-reset'], ['End', 'mi-hand']]) {
+        key(active(), k, { repeat: true });
+        expect(active(), k).to.equal(rig.$(id));
+      }
+    });
+
+    it('MN135: m with the menu open and focus on body goes to the first item', () => {
+      makeMenuRig();
+      openByClick();
+      focusOn('mi-theme-school');
+      blurAll();
+      expect(isOpen(), 'open after blur').to.be.true;
+      expectOnFirstItem(key(document.body, 'm'));
+      expect(rig.$('mi-theme-school').getAttribute('tabindex')).to.equal('-1');
+    });
+
+    it('MN136: m with the menu open and focus on the menu button goes to the first item', () => {
+      makeMenuRig();
+      openByClick();
+      focusOn('mi-theme-school');
+      rig.button.focus();
+      expect(isOpen(), 'open with focus on the button').to.be.true;
+      expectOnFirstItem(key(active(), 'm'));
+      expect(rig.$('mi-theme-school').getAttribute('tabindex')).to.equal('-1');
     });
   });
 });

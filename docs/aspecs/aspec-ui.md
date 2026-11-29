@@ -211,6 +211,8 @@ Global `keydown` handler on `document`.
 
 > **Note:** The `C / c` keyboard shortcut (invoke Coach) is handled in `coach.js`, not `keyboard.js`. Its focus guard is identical to the P-guard above. See `aspec-coach-ui.md` §6.5.
 
+> **Note:** The `M / m` keyboard shortcut (open the menu) is handled in `menu.js`, not `keyboard.js`. See `aspec-hamburger-menu.md` §4.12.
+
 ---
 
 ## 12. Accessibility Implementation

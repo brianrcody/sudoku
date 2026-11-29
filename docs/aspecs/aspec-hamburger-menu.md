@@ -1,6 +1,6 @@
 # Architectural Spec — Hamburger Menu and Control Consolidation (V4)
-**Status:** Draft for Orchestrator review
-**Date:** 2026-11-27
+**Status:** Implemented (c077ddf); amendment A1 (2026-11-28) implemented; Reviewer, QE and Product Director UX sign-off complete
+**Date:** 2026-11-27 (amended 2026-11-28)
 **Author:** Architect
 **Inputs:** `rspec-008-hamburger-menu.md`, `fspec-008-hamburger-menu.md`,
 `vspec-008-hamburger-menu.md` (governs visuals; `docs/mockups/hamburger-menu-v3.html` is
@@ -8,6 +8,13 @@ reference only)
 **Extends / amends:** `aspec-ui.md` (§2, §5, §6, §9, §14), `aspec-left-hand.md` (§4, §6–§8),
 `aspec-themes.md` (§2), `aspec-puzzle-sharing.md` (§7.2, §7.4), `aspec-harder-tiers.md`
 §5.3 (focus around the busy card), `aspec-game-state.md` §1.2 step 8 (bootstrap)
+
+> **Amendment A1 2026-11-28: global menu shortcut.** Plans fspec-008 A1 (`M` opens the
+> menu). The whole design is §4.12; A1 edits elsewhere are marked **(A1)** in §2, §3.2,
+> §4.1, §4.7, §7.6, §8, §9, §10, §12–§15, §17 and §18. Nothing else changes. Three code
+> files: `js/ui/menu.js`, `js/ui/dialog.js` (one export), `js/main.js` (one hook), plus one
+> attribute in `index.html`. fspec §14 N2 (WCAG 2.1.4) is deferred to the Product Director
+> and is not designed for. No visible hint (Visual Designer skipped), so no CSS change.
 
 ---
 
@@ -86,6 +93,17 @@ cluster, the number pad tool block and the removed elements.
 | `js/tests/**` | See §13 |
 | `js/tests/tools/captureSessionFixtures.js`, `scripts/visual-smoke.js` | Reach Reset/Share through the menu (§12) |
 
+**A1 files:**
+
+| File | Change |
+|---|---|
+| `index.html` | `aria-keyshortcuts="M"` on `#menu-button` (§3.2) |
+| `js/ui/menu.js` | `hooks.modalOpen`; document shortcut listener; type-ahead ignores auto-repeat (§4.7, §4.12); file overview |
+| `js/ui/dialog.js` | `isOpen()` (§7.6) |
+| `js/main.js` | Imports and the `modalOpen` hook (§8) |
+| `README.md`, `docs/aspecs/aspec-ui.md` §11 | Shortcut documented (§15) |
+| `js/ui/keyboard.js`, `coach.js`, `stats.js`, `grid.js`, `js/dev/**`, CSS | No change |
+
 ---
 
 ## 3. Markup — `index.html`
@@ -106,7 +124,7 @@ Replace `.header-controls` (switch + theme control) with:
   <div class="menu-wrap" id="menu-root">
     <button type="button" class="menu-button" id="menu-button"
             aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu"
-            aria-label="Menu">
+            aria-label="Menu" aria-keyshortcuts="M">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
         <rect x="2" y="4"  width="16" height="2" rx="1" fill="currentColor"/>
         <rect x="2" y="9"  width="16" height="2" rx="1" fill="currentColor"/>
@@ -120,6 +138,9 @@ Replace `.header-controls` (switch + theme control) with:
 
 The button is static so it is the first Tab stop before any module runs. The menu's
 contents are rendered by `menu.js` (§4.2). `#hand-toggle` and `#theme-select` are gone.
+
+**(A1)** `aria-keyshortcuts="M"` is static markup with the button's other ARIA attributes,
+not set by `menu.js`.
 
 ### 3.3 Body
 
@@ -168,6 +189,8 @@ contents are rendered by `menu.js` (§4.2). `#hand-toggle` and `#theme-select` a
  * @param {{ isLeft: function(): boolean, toggle: function(): void }} hooks.hand
  * @param {function(): (HTMLElement|null)} hooks.nextFocus - The Tab stop after the
  *   menu button (the Difficulty selector).
+ * @param {function(): boolean} hooks.modalOpen - Whether a modal dialog is open; the
+ *   `M` shortcut does nothing while it is. (A1; required)
  * @param {MediaQueryList} [hooks.media] - Narrow-viewport query; defaults to
  *   `matchMedia(NARROW_QUERY)`. Injected for tests.
  */
@@ -188,7 +211,7 @@ export function close({ focusButton = false } = {}) {}
 
 Private: `_open(which: 'first'|'last')`, `_focusItem(item)`, `_visibleItems()`,
 `_activate(item)`, `_onMenuKeydown(e)`, `_onButtonKeydown(e)`, `_syncDisabled(state)`,
-`_syncChecked()`, `_onMediaChange()`.
+`_syncChecked()`, `_onMediaChange()`, `_onShortcut(e)` (A1). `_open` stays private.
 
 ### 4.2 Rendered markup
 
@@ -299,6 +322,11 @@ so stopping propagation at the menu suppresses all of them (fspec §9.1). Then:
 starts with `ch`; focus it. No match: nothing. Space is matched by the Enter/Space row
 first and never reaches type-ahead. Digits never match a label.
 
+**(A1) Auto-repeat:** a repeated keydown (`e.repeat`) in the type-ahead row is prevented
+but does not move focus: `e.preventDefault(); if (!e.repeat) _typeAhead(…)`. Without this,
+holding M a moment too long opens the menu and then walks to a theme item (§4.12). It
+applies to every type-ahead letter; arrow keys still repeat.
+
 Tab is handled explicitly (not left to the browser) because the default action would
 start from a now-hidden item. `nextFocus` is injected rather than computed so the target
 is deterministic: the Difficulty selector, the next Tab stop after the button in DOM
@@ -359,6 +387,65 @@ Two document listeners, registered once in `mount`, act only while `_open`:
 
 Clicks inside `root` (button, items) are excluded, so the click that opens the menu does
 not close it.
+
+### 4.12 Global shortcut M (A1)
+
+**Owner: `menu.js`.** It registers its own bubble-phase `document` keydown listener in
+`mount`, beside the §4.11 listeners, and calls the private `_open('first')` directly. This
+follows `coach.js`, which owns `C`. Putting it in `keyboard.js` was rejected: it would
+need a new exported `open` and a UI-to-UI import or hook, for no gain.
+
+```js
+const FORM_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
+
+// in mount, after the outside-click listener:
+document.addEventListener('keydown', _onShortcut);
+
+/** M opens the menu from anywhere on the page (fspec-008 §9.2). */
+function _onShortcut(e) {
+  if (e.key !== 'm' && e.key !== 'M') return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (FORM_TAGS.has(e.target.tagName) || _hooks.modalOpen()) return;
+  e.preventDefault();
+  _open('first');
+}
+```
+
+| Condition (fspec §9.2) | Mechanism |
+|---|---|
+| Case, Shift, Caps Lock | Both key values match; `shiftKey` is not read. Comparing values rather than calling `toLowerCase()` is safe for the keydowns without `key` that browser autofill dispatches |
+| Ctrl, Meta, Alt | Explicit guard. AltGr reports Ctrl+Alt, so it is covered. `P` and `C` have no such guard today (§18) |
+| Auto-repeat | Ignored, so a key held while a dialog closes or after an outside click does not open or reopen the menu |
+| Form control | Same tags as `P` and `C`. They read `document.activeElement`; this reads `e.target`, which is the same element for real key events (the focused element, else `body`) and needs no null branch. Covers the Difficulty selector, the read-only share-link field, and every dev-panel field. The app has no `contenteditable`, and no checkbox or radio inputs |
+| A menu item has focus | The §4.7 `stopPropagation` keeps the event from the document; no check here |
+| Focus on the closed menu button | `_onButtonKeydown` ignores `m`; the event bubbles and opens the menu |
+| Dialog open | `modalOpen()`; see below |
+| Menu open, focus outside it (fspec §11) | No `_opened` check: `_open('first')` on an open menu re-syncs state and focuses the first item. Idempotent, so it needs no branch |
+| No puzzle, generating, win state | No state is read. `mountMenu` runs in the same synchronous block as the boot request's dispatch, before any load can land. Share and Reset are `aria-disabled` as for any opening |
+| Coach panel, recap or error toast, busy card, notice card, win banner | None is modal; none handles keys. M opens the menu, also from their buttons (busy Cancel, notice Dismiss). Their timers are unaffected |
+
+**Dialogs need an explicit guard.** Nothing in the app sets `inert`; `.modal-backdrop`
+only blocks the pointer. There are exactly two dialogs: `dialog.js` (every confirmation,
+the fallback offer, the replace confirmation and all dev-tool confirmations go through its
+`open`) and `stats.js`. The confirmation's backdrop does not stop propagation, so M
+pressed on Cancel reaches the document. The Statistics backdrop does, but a click on the
+dialog's text moves focus to `body`, whose key events never pass through the backdrop.
+Both were confirmed in Chromium with `P`, which toggles the mode in those states. So
+stopping propagation in the dialogs would be insufficient; `modalOpen` covers every focus
+position.
+
+**What does not happen.** The opening M cannot enter type-ahead: the event's path was fixed
+before focus moved and does not include `#app-menu`, there is no `keyup` or `keypress`
+listener, and type-ahead has no buffer (it matches one character at a time).
+`preventDefault` also suppresses Firefox's find-as-you-type. `stopPropagation` is not
+called: `keyboard.js` and `coach.js` ignore `m`, so listener order does not matter. No
+`click` is synthesized, so the §4.11 click closer and the grid's deselect listener do not
+run. The `focusin` closer sees focus arriving inside `root` and does nothing. Nothing is
+dispatched: the selection and the coach session (which follows `state.selected`, not DOM
+focus) are unchanged.
+
+**Coverage:** every condition operand is reachable by dispatching a keydown on a test
+element; there is no defensive branch.
 
 ---
 
@@ -593,6 +680,18 @@ the menu (`close({ focusButton: true })`), so:
 Both closers are no-ops when nothing is open, so the hook is inert for every
 player-initiated confirmation. No other change.
 
+**(A1)** Add, next to `close`:
+
+```js
+/** @returns {boolean} Whether the dialog is open. Requires `mount` to have run. */
+export function isOpen() {
+  return _backdrop.classList.contains('open');
+}
+```
+
+No null check: its only caller runs on a keydown after `mountMenu`, which follows
+`mountDialog`, so the check would be an unreachable branch.
+
 ### 7.7 `js/ui/keyboard.js`
 
 The grid container (`.sudoku-grid`, `tabindex="0"`) is now a regular focus target after
@@ -662,6 +761,12 @@ Step 8, in order:
      grid: () => gridEl,
    });
    ```
+   **(A1)** Import `isOpen as isDialogOpen` from `dialog.js` and `isOpen as isStatsOpen`
+   from `stats.js`, and add to the `mountMenu` hooks:
+   ```js
+   modalOpen: () => isDialogOpen() || isStatsOpen(),
+   ```
+   Mount order is unchanged (`mountDialog`, `mountStats`, `mountKeyboard`, then `mountMenu`).
 8. New Puzzle and Reset:
    ```js
    const _startFrom = (origin, tier) => foreground.startNew(
@@ -709,6 +814,8 @@ Every row of fspec §8.1 and §3.4, mapped to the code path that implements it.
 |---|---|---|
 | Menu opened (click/Enter/Space/ArrowDown) | First visible item | `menu._open('first')` |
 | Menu opened (ArrowUp) | Last visible item | `menu._open('last')` |
+| Menu opened (M, anywhere) (A1) | First visible item | `menu._onShortcut` → `_open('first')` |
+| Escape after opening with M (A1) | Menu button, not the previous position | `menu` keydown → `close({focusButton})` (unchanged) |
 | Escape in menu | Menu button | `menu` keydown → `close({focusButton})` |
 | Tab out of menu | Difficulty selector | `menu` keydown → `close()`, `nextFocus().focus()` |
 | Shift+Tab out of menu | Menu button | `menu` keydown |
@@ -750,7 +857,11 @@ Every row of fspec §8.1 and §3.4, mapped to the code path that implements it.
   listener stating that dependency, and a unit test that a `keydown` dispatched on a
   focused item does not reach a `document` listener (§14).
 - **While the Statistics dialog is open:** suppressed the same way at `#stats-backdrop`.
-- **No menu shortcut (§9.2):** nothing added to `keyboard.js`.
+- **Menu shortcut M (§9.2, A1):** handled in `menu.js` (§4.12); nothing is added to
+  `keyboard.js`. Previously there was no menu shortcut. While a menu item has focus, M is
+  type-ahead only, by the first bullet. While either dialog is open, `modalOpen` blocks
+  it. The second bullet's isolation holds only for keys pressed inside the Statistics
+  dialog, not with focus on `body` (§18).
 - **Escape precedence (§9.3):** the three surfaces are mutually exclusive by construction
   — opening any dialog closes the menu (`beforeOpen` and `focusin`); a dialog's backdrop
   covers the header, so the menu cannot open over one; a confirmation closes Statistics
@@ -818,6 +929,15 @@ Checked against `aspec-debug-instrumentation.md`, `aspec-dev-mode.md` and the co
   `page.click('#menu-button'); page.click('#mi-share');`. Add shots for the open menu
   (each theme, narrow and wide) and the Statistics dialog.
 
+**A1:** no change to any dev module. M dispatches no action, so the recorder records
+nothing and replay needs nothing; opening with M does not even record the `DESELECT` that
+a pointer opening does. The dev panel's editable controls are native `textarea`, `select`
+and text `input` elements (load string, seed, tier, replay document, stop index, fallback
+text), all covered by the form-control guard; none is `contenteditable`. Elsewhere in the
+panel M opens the menu: the inspector list's keydown handler stops propagation only for
+the keys it uses, and focus leaving the panel closes nothing there. Dev confirmations use
+`dialog.js`, so `modalOpen` covers them. `scripts/devdrive*` and the capture tool press no M.
+
 ---
 
 ## 13. Impact on Existing Tests
@@ -865,6 +985,20 @@ SYS4). The QE Test Writer must rewrite them, not just watch for red.
 | `devmode.test.js` (~l.512, 538, 560: DVI side-by-side, DVI24) | `#hand-toggle`, `#theme-select` | Use menu items |
 | `debug.test.js`, `perf.test.js`, `persistence.test.js`, other `#btn-new` users | — | No change (`#btn-new` keeps its ID); D-36 still holds |
 
+### 13.3 Amendment A1
+
+No existing assertion breaks; no test anywhere asserts that M does nothing outside the menu.
+
+| Test | Effect | Update |
+|---|---|---|
+| `ui-menu.test.js` `makeMenuRig` | `modalOpen` hook is required | Add `modalOpen` (settable, default false); add `aria-keyshortcuts="M"` to the rig markup to match `index.html` |
+| `ui-menu.test.js` MN16 | Still true for its keys (none is M) | None |
+| `ui-menu.test.js` MN40–MN47 | Pass: synthetic keydowns have `repeat: false` | None; add a repeat case |
+| `ui-menu.test.js` MN60 | Passes | Add plain `m` and `M` to `GAME_KEYS` |
+| `ui-dialog.test.js` | — | Add `isOpen` before open, open, after Cancel, after confirm |
+| `integration/menu.test.js` HMI5 | Passes | Optionally add `m` (focus moves to a theme item; menu stays open) |
+| `ui-keyboard.test.js`, coach, dev and capture tests | — | No change; none dispatches M |
+
 ---
 
 ## 14. Test Infrastructure Notes for the QE Strategist
@@ -906,6 +1040,33 @@ Puzzle handler) are covered by integration. `_confirmReset` deliberately has no 
 guard (unreachable, as `aspec-left-hand.md` §8's precedent); `share()` keeps its guard
 because it is unit-testable directly.
 
+**A1 test notes:**
+- Unit (`ui-menu.test.js`): `m` and `M` from `body`, from an outside button and from the
+  closed menu button; `shiftKey`; each of `ctrlKey`, `metaKey`, `altKey`, `repeat`
+  separately (four operands); `INPUT`, `SELECT`, `TEXTAREA` targets; `modalOpen` true;
+  another key; menu open with focus outside (blur the item: focus goes to the first item,
+  menu stays open); `m` on a focused item (type-ahead, document spy 0); a repeated letter
+  on an item (prevented, focus unmoved). Assert `defaultPrevented` in both directions.
+- Dispatch on the focused element, or `document.body` when nothing is focused, never on
+  `document`: the guard reads `e.target` (the `ui-keyboard.test.js` `keydown` helper
+  dispatches on `document` and would bypass the form guard).
+- **Repeated mounts:** `_onShortcut` is one module-level function, so the browser drops
+  repeat registrations and one M runs it once, on the latest rig. Still do not assert exact
+  counts of `themes.current`, `hand.isLeft` or `focus` calls for an M opening.
+- The unit page is shared by all test files, so listeners from `ui-menu.test.js` outlive
+  it. An M dispatched by a later file would act on the last rig; none does today.
+- Integration (`menu.test.js`), for the `main.js` hook, which needs both operands: M with
+  the confirmation open (focus on Cancel, and on `body`); M with Statistics open (focus on
+  Close, and on `body`); menu closed and dialog still open in all four. M with a selected
+  cell (selection kept, menu open, `#mi-stats` focused); in an active coach session with a
+  focused coached cell (session object unchanged); before the first puzzle, while
+  generating, and after a win (after the banner's frame moves focus to New Puzzle); from
+  the Difficulty selector (untouched). `#menu-button` has `aria-keyshortcuts="M"`.
+- A real M in the Difficulty selector lets the browser's own type-select choose Medium,
+  which starts a new puzzle. That is the control keeping its key; synthetic events do not
+  trigger it.
+- Auto-repeat needs no real keyboard: `new KeyboardEvent('keydown', { repeat: true, … })`.
+
 ---
 
 ## 15. Implementation Sequence
@@ -927,6 +1088,19 @@ because it is unit-testable directly.
 12. `captureSessionFixtures.js`, `visual-smoke.js`; README controls section.
 13. Update `aspec-ui.md` §2 mount table, §14 focus section with pointers to this spec
     (Implementor, as documentation).
+
+**A1 sequence:**
+1. `dialog.js` `isOpen` + tests.
+2. `menu.js`: JSDoc for `modalOpen`, `_onShortcut`, the type-ahead repeat guard, and "the
+   global `M` shortcut" in the file overview; rig update + unit tests.
+3. `index.html` attribute; `main.js` imports and hook; integration tests.
+4. Docs (Implementor): `README.md` Menu paragraph (open with `M`); `aspec-ui.md` §11 note
+   (M is handled in `menu.js`; pointer to §4.12). The `fspec-001` §5.2 table needs an M
+   row and a pointer to fspec-008 §9.2; that belongs to the Functional Designer or
+   Orchestrator. `keyboard.js`'s overview lists only its own keys and stays as is.
+   `aspec-overview.md` remains correct and is not changed.
+
+Steps 2 and 3 must land together: with the hook missing, M throws in `_onShortcut`.
 
 ---
 
@@ -981,6 +1155,38 @@ when the container itself has focus (§7.7). This aligns with vspec §8.1 ("a fo
 is selected") and fspec §3.4 ("the first arrow key … selects row 1, column 1"). If the
 Orchestrator prefers no change to `keyboard.js`, drop §7.7.
 
+**A1 issues (2026-11-28).** All minor; none blocks and none needs the Product Director. The
+plan implements each proposal by default.
+
+**Orchestrator disposition (2026-11-28):** O5–O9 accepted as proposed; fspec-008 and the
+fspec-001 §5.2 shortcut table are updated.
+
+**O5. fspec §9.2 and §11 say a dialog makes the header inert — wrong mechanism, right
+outcome.** Nothing is inert (§4.12). *Proposed:* keep the required behavior (M does nothing
+while a dialog is open), reword the reason to "the shortcut is ignored while a dialog is
+open". The broader §11 claim that the menu cannot be opened at all under a dialog is also
+not strictly true today (§18); A1 does not widen that gap.
+
+**O6. fspec §9.2 does not cover key auto-repeat.** *Proposed:* repeats neither open the menu
+nor drive type-ahead (§4.7, §4.12), so a held M ends on Statistics…. Side effect: holding
+any letter in the open menu no longer cycles through its matches. Add a row to §9.2 and a
+clause to §4.4.
+
+**O7. fspec §11 "M pressed while the menu is open and focus is outside it: not reachable
+through normal input" is inaccurate.** A right-click on empty page area moves focus to
+`body` without a `click` event, so the menu stays open. Confirmed in Chromium. The
+specified behavior (focus the first item, stay open) is right and implemented;
+*proposed:* change only the reachability wording.
+
+**O8. fspec §9.2 "anywhere except a form control … Same guard as `P`" holds**, but the
+Ctrl/Cmd/Alt row is stricter than `P` and `C`, which ignore modifiers (§18). *Proposed:* no
+change.
+
+**O9. fspec §9.1 / A1: "With a menu item focused [M] … moves to Mountain" is inaccurate.**
+Type-ahead moves to the next label starting with M: from Statistics… that is Minimalist,
+then Mountain (MN42). fspec §4.4 governs. *Proposed:* reword to "moves to the next matching
+item (Minimalist or Mountain)".
+
 **Minor technical interpretations resolved here (no action needed):**
 - Menu markup is rendered by `menu.js` from `THEME_OPTIONS`, not static HTML; swatch
   colors are CSS rules, not inline styles (identical rendering).
@@ -1013,3 +1219,26 @@ fix only.
   true of the code (`controls.js`/`keyboard.js` → `dialog.js`, `share.js` → `notice.js`,
   several → `srLive.js`). `menu.js` adds no UI-to-UI imports (it takes hooks). The rule
   text should be relaxed to "may import the shared services `srLive`, `dialog`, `notice`".
+
+**Found during A1 (not in scope):**
+- **Modified `P` and `C` fire the game action.** Neither guard reads Ctrl, Meta or Alt, so
+  Ctrl+P toggles the mode instead of printing and Ctrl+C runs Coach instead of copying.
+- **Focus on `body` with Statistics open** (click the dialog's text) defeats its key
+  handling: Escape does not close it and game keys reach the board. Shift+Tab from there
+  leaves the dialog for a page control, so the menu can also be opened by Enter on its
+  button beneath an open dialog. `inert` on the page behind, or `tabindex="-1"` on the
+  dialog, would fix both dialogs.
+- **Right-click with the menu open** leaves it open with focus on `body`; Escape then does
+  not close it, and game keys reach the board.
+- **Holding Enter on the menu button** opens the menu and the repeat activates
+  Statistics…. An `e.repeat` guard on item activation would fix it.
+- **M within a frame of an arrow key or Home is lost** (review v3, reproduced in headless
+  Chromium: 14/20 at 0 ms, 1/20 at 10 ms, 0/20 from 15 ms). `grid.js` `_handleCellKeydown`
+  and the `keyboard.js` Home/arrow branches focus the cell in a `requestAnimationFrame`;
+  that late focus closes the menu M just opened. Menu closed, focus on the cell; pressing M
+  again should open it. Fix: focus synchronously, or skip the late focus if focus has moved.
+  The win banner's focus move has the same window. Orchestrator 2026-11-28: deferred,
+  outside A1's files.
+- **Wording that predates A1** (review v3): §10 "the menu cannot open over one" and fspec
+  §11 "Not possible" overstate (see above); fspec §6.2 still says "inert"; fspec §11 "menu
+  stays open" on load does not exempt the Difficulty path (O3).

@@ -1,9 +1,16 @@
 # Test Strategy — Hamburger Menu and Control Consolidation (V4)
-**Date:** 2026-11-27
-**Status:** Draft for Orchestrator review
+**Date:** 2026-11-27 (amended 2026-11-28)
+**Status:** Implemented (c077ddf); amendment A1 (2026-11-28) draft for Orchestrator review
 **Author:** QE Strategist
 **Inputs:** `aspec-hamburger-menu.md` (primary; O1–O4 accepted, §7.7 in scope),
 `fspec-008-hamburger-menu.md`, `vspec-008-hamburger-menu.md`
+
+> **Amendment A1 2026-11-28: global menu shortcut.** Test strategy for `M` opens the menu
+> (aspec §4.12, fspec-008 §9.2; O5–O9 accepted, aspec §17). A1 changes are marked **(A1)**.
+> New: MN120–MN136 (§2.1 M), UD18–UD21 (§2.7), HMI25–HMI34 (§3.1), HMS3 (§3.2) and the
+> trusted-input checks HMT1–HMT10 (§3.4). Edited: MN60, HMI5. Coverage map: §4.1, §4.6,
+> §4.10, §4.11, plus the §9.2 traceability and guard-deletion tables in §4.12–§4.13. Risks:
+> §5 items 10–17.
 
 ---
 
@@ -19,6 +26,14 @@ touches may leave an uncovered branch.
 | Reworked | `js/ui/stats.js`, `js/ui/share.js` | 100% branch, file-wide |
 | Changed | `js/ui/themes.js`, `js/ui/handedness.js`, `js/ui/dialog.js`, `js/ui/keyboard.js`, `js/ui/controls.js`, `js/ui/numpad.js`, `js/game/foreground.js` | 100% branch on every added or edited branch; no regression of pre-existing arms |
 | Changed (bootstrap) | `js/main.js` | Every added or edited branch and every new closure executed (§4.11); file-wide is not the target |
+
+**(A1)** Same target. `js/ui/menu.js` stays at 100% branch, file-wide. `js/ui/dialog.js`
+`isOpen` (no branch) and the `js/main.js` `modalOpen` closure (both operands) are executed.
+`index.html` is outside c8's scope and is pinned by HMI25. Levels: unit tests cover every
+branch of `_onShortcut` and the repeat guard. Integration covers the real `modalOpen`
+wiring, the real state surfaces (selection, coach, boot, generation, win) and the static
+markup. Trusted input covers only what a synthetic event cannot show: browser defaults,
+real focus movement and real auto-repeat.
 
 The feature is DOM, focus and CSS only (aspec §1). Every new module takes its
 collaborators by injection — `menu.js` gets hooks and a `MediaQueryList`,
@@ -49,6 +64,7 @@ state their size explicitly (400×800, 720×800, 320×640).
 | `js/tests/unit/ui-requestFocus.test.js` (new) | `RQF` | Unit |
 | `js/tests/integration/menu.test.js` (new) | `HMI` | Integration |
 | `js/tests/integration/system.test.js` (extend) | `HMS` | System |
+| Test Runner scratch script, not in the repo (A1, §3.4) | `HMT` | Trusted input |
 | Existing unit files (extend) | continue `US`, `SH`, `UT`, `UH`, `UD`, `FG`, `UC`, `UN`, `UK` | Unit |
 
 Register both new unit files and `integration/menu.test.js` in `js/tests/setup.html`.
@@ -73,6 +89,20 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 - **Stubbing `document.activeElement`**: `Object.defineProperty(document, 'activeElement',
   { configurable: true, get: () => x })`, deleted in `afterEach`. Used only where a branch
   is otherwise unreachable (MN105, MN106).
+- **(A1) `makeMenuRig`** also provides `modal = { open: false }`, read by
+  `hooks.modalOpen`, and `aria-keyshortcuts="M"` on the button markup (both already added by
+  the Implementor). Tests that need an `<input>` or `<textarea>` append their own and remove
+  it through `cleanups`.
+- **(A1) Dispatch target.** M events go to the focused element, or `document.body` when
+  nothing is focused: `key(document.activeElement, 'm')`. Never dispatch on `document`
+  (the form guard reads `e.target`).
+- **(A1) `expectIgnored(el, k, mods)`**: records the focused element, dispatches, then
+  asserts menu closed, `aria-expanded="false"`, focus unchanged, `defaultPrevented` false.
+- **(A1) Positive control.** Every test that asserts M is ignored ends by removing the
+  blocking condition in the same rig or frame and asserting that a plain `m` opens the menu.
+  Otherwise a missing listener would satisfy it.
+- **(A1) No call counts** of `themes.current`, `hand.isLeft`, `modalOpen` or `focus` for an
+  M opening (aspec §14; §5 item 10).
 
 ---
 
@@ -161,7 +191,7 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 
 | ID | Name | Arrange | Expected |
 |---|---|---|---|
-| MN60 | no key pressed on a focused item reaches a document or window listener | for each of `'1'`, `'9'`, `'c'`, `'C'`, `'p'`, `'P'`, `Backspace`, `Delete`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`, `{z,ctrl}`, `{z,meta}`, `{m,alt}`, `F5`: reopen if needed, focus a theme item, `key(item, …)` | `docKeySpy` document and window counts stay 0 |
+| MN60 | no key pressed on a focused item reaches a document or window listener | for each of `'1'`, `'9'`, `'c'`, `'C'`, `'p'`, `'P'`, `Backspace`, `Delete`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`, `{z,ctrl}`, `{z,meta}`, `{m,alt}`, `F5`, **(A1)** plain `m` and `M`: reopen if needed, focus a theme item, `key(item, …)` | `docKeySpy` document and window counts stay 0 |
 | MN61 | keys that act on the menu are also isolated | `Enter` on a theme item, `' '` on `#mi-hand`, `Escape`, `Tab`, `Shift+Tab` | document/window counts 0 |
 | MN62 | browser shortcuts keep their default inside the menu | `{key:'z', ctrlKey}` on an item | not prevented; document count 0 |
 | MN63 | after closing, the same key from the button reaches the game | `Escape` to close; `key(button,'5')` | document count 1 |
@@ -227,6 +257,31 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 | MN114 | after widening, Left-handed is reachable again | `narrow:true`; open; `flip(false)`; `End` | `#mi-hand` |
 | MN115 | native focus on an item (touch/pen tap) syncs roving state (review v1 B1) | open; `#mi-theme-school.focus()` directly (no `_focusItem`); `ArrowDown` | focus is the item after School; exactly one item has `tabindex="0"` and it is the focused item |
 | MN116 | `mousedown` on a non-item part of the menu (heading, padding) keeps focus on the current item (review v1 obs. 1) | open; dispatch `mousedown` on a section heading | event `defaultPrevented`; `mousedown` on an item is not prevented |
+
+#### M. Global shortcut (A1; fspec §9.2, §4.4, §11; aspec §4.7, §4.12)
+
+"Opens" = `#app-menu` shown, `aria-expanded="true"`, focus `#mi-stats`, which alone has
+`tabindex="0"`, event prevented. "Ignored" = `expectIgnored`.
+
+| ID | Name | Arrange | Expected |
+|---|---|---|---|
+| MN120 | m with nothing focused opens the menu on the first item | blur everything; `m` on `body` | opens; `gs.dispatch.calls` empty |
+| MN121 | matching ignores case, Shift and Caps Lock | three cases from `body`: `{M}` (Caps Lock), `{M, shiftKey}`, `{m, shiftKey}` (Caps Lock + Shift); Escape between | each opens |
+| MN122 | m from an element elsewhere on the page opens the menu | focus `#t-outside`; `m` | opens; no `click` on `#t-outside` (spy) |
+| MN123 | m on the closed menu button opens the menu | focus button, `click` spy on it; `m` | opens; click spy 0 |
+| MN124 | Escape after opening with m returns to the menu button | focus `#t-outside`; `m`; `Escape` | closed; focus `#menu-button`, not `#t-outside` |
+| MN125 | a modified m is ignored | separate cases from `body`: `ctrlKey`; `metaKey`; `altKey`; plus `ctrlKey`+`altKey` (AltGr). Control: plain `m` | ignored ×4; control opens |
+| MN126 | an auto-repeated m does not open the menu | `{m, repeat}` on `body`; on the closed menu button (as after Escape with M held); on `#t-outside`. Control: `m` without repeat | ignored ×3; control opens |
+| MN127 | a form control keeps m | separate cases, each focused: `<input type="text">`; `<input readonly>`; `<select>` (`#t-next`); `<textarea>`. Control: from `body` | ignored ×4; control opens |
+| MN128 | m is ignored while a dialog is open | `rig.modal.open = true`; `m` from `body`, then from `#t-outside`. Control: set `false` with no remount (evaluated at press time) | ignored ×2; control opens |
+| MN129 | other keys and keyless keydowns do not open the menu | `n`, `N`, `µ`, `Enter`, `Escape`, `Alt`, `p`, `c`; and `new Event('keydown', { bubbles, cancelable })` (no `key`), with a `window` `error` spy. Control: `m` | ignored each; no error; control opens (`defaultPrevented` is not asserted for `p`/`c`: other files’ listeners on the shared page can set it) |
+| MN130 | m opens in every game state and changes none | three rigs: `puzzle: null`; puzzle with `generating: true`; `won: true`; `m` on `body` | opens; Share and Reset `aria-disabled` only with `puzzle: null`; state fields unchanged; `gs.dispatch.calls` empty |
+| MN131 | holding m opens the menu and stays on Statistics | `m` on `body`, then `{m, repeat}` ×5 on the focused element | open; focus `#mi-stats` |
+| MN132 | m on a focused item is type-ahead only | open; `docKeySpy`; `m`, then `M` | Minimalist, then Mountain (not back to Statistics); open; spy document/window 0; both prevented |
+| MN133 | an auto-repeated letter in the menu is consumed but does not move focus | open; `{m, repeat}`, `{s, repeat}`, `{x, repeat}` on Statistics. Control: `m` | focus unchanged and prevented ×3, open; control moves to Minimalist |
+| MN134 | the repeat guard is limited to type-ahead | open; `{ArrowDown, repeat}` ×2, `{End, repeat}` | Share → Reset; then `#mi-hand` |
+| MN135 | m with the menu open and focus on body goes to the first item | open; focus School; `item.blur()`; `m` on `body` | open throughout; focus `#mi-stats`; it alone `tabindex="0"` (School back to -1); prevented |
+| MN136 | m with the menu open and focus on the menu button goes to the first item | open; focus button (inside root, so the menu stays open); `m` | as MN135; not a toggle |
 
 ### 2.2 `unit/ui-requestFocus.test.js` (new) — aspec §6
 
@@ -325,6 +380,10 @@ everything; *nowhere (null)* = fake `doc = { activeElement: null, body: document
 | UD15 | beforeOpen runs once per open, before the dialog shows | hook records whether `#modal-backdrop` is open at call time | called once; dialog not yet open at call time |
 | UD16 | mount(root) with no options still opens | default-object arm | dialog opens; no throw |
 | UD17 | mount(root, {}) with no beforeOpen still opens | default-property arm | as UD16 |
+| UD18 | (A1) isOpen follows open, Cancel and Escape | read before `open`; after `open`; after Cancel; `open` again, after Escape | `false`, `true`, `false`, `false` |
+| UD19 | (A1) isOpen is false once confirmed | `onConfirm` records `isOpen()`; confirm | `false` inside `onConfirm` and after |
+| UD20 | (A1) isOpen is false when onCancel runs | `onCancel` records `isOpen()`; Cancel | `false` |
+| UD21 | (A1) isOpen stays true when a second open replaces the first | `open` ×2; then Cancel | `true` after each `open`; `false` after Cancel |
 
 ### 2.8 `unit/foreground.test.js` (extended)
 
@@ -387,7 +446,7 @@ dispatched on the frame's active element.
 | HMI2 | the menu fits the viewport at narrow widths | 320×640, 390×800, 720×800 | open | `#app-menu` left ≥ 0 and right ≤ `innerWidth`; every item height ≥ 44px |
 | HMI3 | Left-handed is hidden exactly at ≤720px, in CSS and in the keyboard model | 720×800, then 721×800 (two frames) | open with `ArrowUp` | 720: `.mi-hand-section` computed `display: none`, focus Mountain. 721: displayed, focus `#mi-hand`. Covers the real `matchMedia` default (MN8) agreeing with the CSS |
 | HMI4 | crossing the breakpoint while Left-handed has focus moves focus to Mountain | 1100×900 → resize iframe to 400×800 | open, `End`, resize, wait for `matchMedia` change | focus `#mi-theme-mountain`; menu open; `#sr-live` text unchanged |
-| HMI5 | game shortcuts are suppressed while a menu item has focus, with the real listeners | 1100×900 | select cell (non-given) via `SELECT_CELL`, focus it; focus `#menu-button`; `Enter` (keyboard open); then on the focused item: `'5'`, `'p'`, `'c'`, `Backspace`, `ArrowRight`, `Home`, `{z,ctrl}` | `state.selected` unchanged by the keyboard open (fspec §4.2); after the keys: entries, pencil, `inputMode`, `selected`, coach state and undo stack identical to the snapshot; focus moved to Coffee Shop on `'c'` |
+| HMI5 | game shortcuts are suppressed while a menu item has focus, with the real listeners | 1100×900 | select cell (non-given) via `SELECT_CELL`, focus it; focus `#menu-button`; `Enter` (keyboard open); then on the focused item: `'5'`, `'p'`, `'c'`, `Backspace`, `ArrowRight`, `Home`, `{z,ctrl}`, **(A1)** `'m'` | `state.selected` unchanged by the keyboard open (fspec §4.2); after the keys: entries, pencil, `inputMode`, `selected`, coach state and undo stack identical to the snapshot; focus moved to Coffee Shop on `'c'`; **(A1)** to Minimalist on `'m'` (from Statistics, after `Home`); menu still open |
 | HMI6 | a pointer click on the menu button deselects; outside clicks route focus | 1100×900 | select a cell; `#menu-button.click()`; then (a) focus + click a cell; reopen; (b) click a number pad digit; reopen; (c) click `main` empty area | `selected === null` after opening; (a) menu closed, focus on the cell, cell selected; (b) closed, focus `#menu-button`; (c) closed, focus `#menu-button` |
 | HMI7 | Reset through the menu by keyboard, confirmed | 1100×900 | enter a digit; select via state; focus button; `Enter`, `ArrowDown`×2, `Enter`; in the dialog `Tab` to Reset, `Enter` | dialog opened with Cancel focused; after confirm: entries cleared, `selected === null`, "Puzzle reset." announced, `activeElement` is `.sudoku-grid`, grid matches `:focus-visible` with computed `outline` 2px solid, offset 3px (R14); then `ArrowRight` → focus is `.cell[data-index="0"]`… after one frame, and that cell is selected (O4) |
 | HMI8 | Statistics end to end | 1100×900 | set the board to `medium`; open menu; activate Statistics; press `'5'` with a cell still selected via state; Escape | dialog `role=dialog` labelled "Statistics"; focus `#stats-close`; `readStats` (repaired regex) parses every row; the medium row's label contains "current level"; `'5'` entered nothing; after Escape: dialog closed, focus `#menu-button`, menu closed |
@@ -408,6 +467,29 @@ dispatched on the frame's active element.
 | HMI23 | a focused disabled menu item keeps a full-strength ring in every theme (vspec §8.5) | 1100×900 | each theme: open the menu, **then** set `aria-disabled="true"` on `#mi-share` (opening resyncs it), focus it | item computed `opacity: 1`; each child `opacity` 0.38 (hint 0.3); `contrast(box-shadow ring colour, item background) ≥ 3` |
 | HMI24 | the grid ring is keyboard-only by rule | 1100×900 | scan `document.styleSheets` of the frame | a rule `.sudoku-grid:focus` sets `outline-style: none`; a rule `.sudoku-grid:focus-visible` sets 2px solid accent, offset 3px (pointer behavior itself is a manual check, §5) |
 
+**(A1) Global shortcut.** All at 1100×900. "Opens" as in §2.1 M. Wrap `r.gs.dispatch` with a
+counter around the M press where "dispatches nothing" is stated. "Ignored": `menuOpen()`
+false, focus and `snapshot(gs)` unchanged, not prevented.
+
+| ID | Name | Arrange / Act | Expected |
+|---|---|---|---|
+| HMI25 | the menu button declares the shortcut | fetch `/index.html` and parse it; and boot the app | `#menu-button` has `aria-keyshortcuts="M"` in the source and after mount, still named "Menu"; no other element has `aria-keyshortcuts` |
+| HMI26 | M opens the menu from every kind of focus | loop, Escape between: `body` (blurred); `#btn-new`; `#btn-mode`; `.sudoku-grid`; `#menu-button`; a notice's Dismiss (`show('x')` on the frame's own `notice.js` instance, imported as HMI15 does) | each opens and dispatches nothing; `snapshot` unchanged; Escape → `#menu-button`; the notice is still shown after its case |
+| HMI27 | M keeps the cell selection | `SELECT_CELL` + focus an empty cell with a digit elsewhere on the board; `m`; Escape. Repeat with `{M, shiftKey}` | opens; `selected`, entries and undo unchanged by M and by Escape; the cell keeps `.selected`; focus `#menu-button` after Escape |
+| HMI28 | M leaves an active coach session alone | `seedKiddie`; boot; click `#btn-coach`; assert `coachSession !== null` (no skip); focus a coached cell so the panel opens; `m`; Escape | opens; `state.coachSession` is the **same object** (`===`; `snapshot` loses Sets); `#coach-panel-wrap` still `.open`; `#coach-overlay` still `.visible`; `#btn-coach` still `.coaching` |
+| HMI29 | M opens the menu before the first puzzle | HMI12's boot and bounded retry (3 boots, then fail, no skip), opening with `m` on `body` instead of Enter | while `puzzle === null`: opens; Share and Reset `aria-disabled="true"`. After `waitForPuzzle`: still open, both enabled |
+| HMI30 | M opens the menu while generating, from body and from busy Cancel | HMI14(a) setup (`seedKiddie` nightmare, stalled worker, `untilCancelShows` with New Puzzle focused); Cancel focused: `m`; Escape; blur; `m`; Escape; click Cancel | opens both times; `state.generating` stays `true`; Cancel still shown; Share not disabled; Escape → `#menu-button`; after Cancel, "Puzzle search cancelled." |
+| HMI31 | M opens the menu in the win state | HMI17's one-from-solved seed; solve; wait until focus is `#btn-new` (the banner's frame must run first); `m`; wait two frames | opens and stays open; `won` still `true`; Share and Reset enabled |
+| HMI32 | M is left to the Difficulty selector and the share-link field | (a) focus `#difficulty-select`; `m`. (b) stub `navigator.clipboard` to reject, `clickMenuItem` Share, wait for `#share-link-field` focused; `m`. Control: focus `#btn-new`; `m` | (a) ignored; value unchanged; no request (`generating` false, same puzzle id). (b) ignored; value unchanged, notice shown. Control opens |
+| HMI33 | M is ignored while a confirmation is open, wherever focus is | enter a digit; click `#btn-new` (the real confirmation). `m` with focus on `#modal-cancel`; on `#modal-confirm`; on `body` (`active().blur()`). Then focus Cancel, Escape; `m` | ignored ×3 with `#modal-backdrop.open` still present and the puzzle id unchanged; after Escape, M opens (guard not latched) |
+| HMI34 | M is ignored while Statistics is open, wherever focus is | open Statistics through the menu. `m` with focus on `#stats-close`; on `body` (`blur()`). Then focus Close, Escape; `m` | ignored ×2 with `#stats-backdrop.open` still present; after Escape, M opens |
+
+HMI34's Close case passes even without the hook, because the Statistics backdrop stops
+propagation; **the `body` case is the one that proves `isStatsOpen()`**. Return focus to
+Close before Escape: Escape on `body` does not close Statistics (aspec §18, not A1's).
+`untilCancelShows`, `stallGeneration` and `openConfirmation` are local today; lift them to
+the `describe` as needed.
+
 Contrast helper: reuse `contrast()` exported from `integration/sharing.test.js` (move it to
 `_app.js` if a second file needs it). The worst stop is parsed from every `rgb()/rgba()` in
 `getComputedStyle(body).backgroundImage`, falling back to `backgroundColor`.
@@ -418,6 +500,7 @@ Contrast helper: reuse `contrast()` exported from `integration/sharing.test.js` 
 |---|---|---|---|---|
 | HMS1 | a keyboard-only player uses every menu action | 1100×900 | wait for puzzle; focus `#menu-button` (first Tab stop); `ArrowUp` → Left-handed, Enter; `Home`, `'c'`, Enter (Coffee); `Escape`; Enter → Statistics; Escape; Enter, `'s'` → Share (clipboard stubbed to fail), Enter → link field focused and selected; Dismiss; Enter, `'r'` → Reset, Enter, Enter on Reset; `Tab` from the grid | each step's focus per fspec §8.1; final: left-hand layout, Coffee, board reset, focus on the grid, then the first non-grid Tab stop is the first enabled digit button; no game state changed except by Reset |
 | HMS2 | a pointer player opens, uses and dismisses the menu | 390×800 (narrow, real touch-sized layout) | click menu button; click School; click outside on a cell; click menu, click Statistics…; click Close; click menu, click Reset puzzle…, click Cancel | School applied with the menu open; outside cell click closes and selects the cell; Statistics shows and closes to `#menu-button`; Reset cancel → `#menu-button`, board unchanged; `.mi-hand-section` never displayed |
+| HMS3 | (A1) a keyboard player works through the menu with M | 1100×900 | select and focus an empty cell; `m`; `m`, `m`, Enter (Mountain); Escape; `m`; Enter (Statistics); `m`; Escape; `m`; `r`, Enter (Reset); `m`; Escape | every opening lands on Statistics; Mountain applied; M does nothing in either dialog; each Escape → `#menu-button`; selection and entries unchanged throughout |
 
 ### 3.3 Repaired existing tests that also contribute coverage
 
@@ -428,6 +511,29 @@ SYS4 (theme items), SYS5/SYS7–SYS10 (Left-handed item, DOM order, narrow hide)
 and DVI24 (menu items under dev mode), `_app.js` `readStats` regex, `arch.test.js` additions.
 **Silent-skip hazard (aspec §13):** A17, GF8 and SYS4 currently `this.skip()` when their
 element is missing; the QE Test Writer checks the run reports them as passed, not pending.
+
+### 3.4 Trusted-input checks (A1, Test Runner)
+
+Playwright `page.keyboard` / `page.mouse` in headless Chromium against the served app,
+1280×1000, as in `test-summary-hamburger-menu.md` §3. Scratch script, not committed; results
+go in the A1 test summary. These are exit-gate checks: all must pass, none counts toward
+coverage. Playwright sets `repeat` on a second `keyboard.down` without an `up`.
+
+| ID | Check | Expected |
+|---|---|---|
+| HMT1 | Fresh load, nothing focused; full press of `m` (keydown, keypress, keyup) | menu open on `#mi-stats`; focus still there after 200 ms (the opening key never reaches type-ahead) |
+| HMT2 | Mouse-click an empty cell; press `m`; Escape | cell selected before, during and after (no synthesized click); focus `#menu-button` at the end |
+| HMT3 | Hold: `down('m')` ×8, `up('m')`. Escape. Then Escape while held: `down('m')` ×2, press Escape, `down('m')` ×3, `up` | first hold ends open on `#mi-stats`; second ends closed with focus `#menu-button` |
+| HMT4 | Board and selector at Easy, no progress; focus `#difficulty-select`; press `m` | menu never opens; the browser's type-select picks Medium and starts a new puzzle; focus on the selector after load |
+| HMT5 | Progress on the board; click New Puzzle; press `m` with Cancel focused; mouse-click the dialog's body text (assert `activeElement` is `body`); press `m` | nothing both times; dialog open. Escape then `m` opens |
+| HMT6 | Open Statistics; press `m` on Close; mouse-click the dialog text (assert `activeElement` is `body`); press `m` | nothing both times; dialog open. Click Close, then `m` opens |
+| HMT7 | Open the menu by `m`; End; right-click empty page area (assert `activeElement` is `body` and menu open, O7); press `m` | menu stays open; focus `#mi-stats` |
+| HMT8 | From `body`: `Control+m`, `Alt+m`, `Meta+m`; then `Shift+M`; then `M` without Shift (Caps Lock equivalent), Escape between | first three: not open, and `defaultPrevented` false on a `window` keydown probe; last two open |
+| HMT9 | `?dev=1`: click `#dev-load-input`, type `m`; the same in `#dev-gen-seed`. Separately: Share with the clipboard refused, press `m` in `#share-link-field` | the textarea and input receive `m`; link value unchanged; menu never opens. Outside the fields, `m` opens |
+| HMT10 | Accessibility tree (CDP `Accessibility.getFullAXTree`) | the Menu button node exposes `keyshortcuts` = `M`, name "Menu" |
+
+HMT9: expand the panel's `<details>` tools first, and finish with `?dev=0`. In HMT5/HMT6
+an unmet `activeElement` precondition fails the check; it is not skipped.
 
 ---
 
@@ -488,6 +594,11 @@ reported to the Orchestrator for removal from the code, not left uncovered.
 | `_onMediaChange`: open | MN110 | MN112 |
 | … narrow | MN110 | MN113 |
 | … `_current === _handItem` | MN110 | MN111 |
+| (A1) `_onShortcut`: key `m` / `M` / neither | MN120 / MN121 | MN129 (incl. no `key`) |
+| (A1) … `ctrlKey`, `metaKey`, `altKey`, `repeat` (each operand) | MN125 ×3, MN126 | MN120 |
+| (A1) … form-control target vs not | MN127 ×4 | MN120, MN122 |
+| (A1) … `modalOpen()` true vs false | MN128 | MN120 |
+| (A1) type-ahead `!e.repeat` | MN40 (not repeat) | MN133 (repeat) |
 
 ### 4.2 `requestFocus.js`
 
@@ -539,6 +650,7 @@ reported to the Orchestrator for removal from the code, not left uncovered.
 |---|---|
 | options object omitted vs supplied | UD16 vs UD14 |
 | `beforeOpen` default `null` vs function (`?.()`) | UD17, UD1–13 vs UD14, UD15 |
+| (A1) `isOpen` (no branch; both results) | UD18 (`false`, `true`) |
 
 ### 4.7 `foreground.js`
 
@@ -563,6 +675,7 @@ existing UC/UN tests keep their arms.
 
 `index.html`, `css/menu.css`, `base.css`, `grid.css`, `controls.css`, `stats.css` are
 outside c8's scope. Behavioral coverage: HMI1–4, HMI19–24, HMS2, repaired SYS5/8/9/10.
+**(A1)** `aria-keyshortcuts`: HMI25, HMT10.
 
 ### 4.11 `main.js` (changed lines only)
 
@@ -577,10 +690,64 @@ outside c8's scope. Behavioral coverage: HMI1–4, HMI19–24, HMS2, repaired SY
 | `_confirmReset` `onConfirm` → `gridEl.focus()` | HMI7, HMS1 |
 | `createRequestFocus` getters (`newPuzzle`, `difficulty`, `grid`) | HMI9, HMI13, HMI14 |
 | removed `?.` on `#btn-new`, removed `_afterNewPuzzle` | — (verify absent in review) |
+| (A1) `modalOpen`: `isDialogOpen()` true / `isStatsOpen()` true / both false | HMI33 / HMI34 (`body`) / HMI26 |
 
 The c8 HTML report for `main.js` is reviewed line by line: every line and branch in the
 diff against `main` is executed. Pre-existing uncovered blocks (honest-fallback confirm,
 `CodeCoverageV3.md` §2) stay as documented exceptions.
+
+### 4.12 Traceability — A1 requirements
+
+Every row of the fspec §9.2 table, then the other A1 passages.
+
+| Requirement | Unit | Integration / system | Trusted |
+|---|---|---|---|
+| §9.2 menu closed, focus anywhere but a form control, or on nothing | MN120, MN122 | HMI26, HMS3 | HMT1 |
+| §9.2 focus on the closed menu button | MN123 | HMI26 | — |
+| §9.2 form control | MN127 | HMI32 | HMT4, HMT9 |
+| §9.2 a menu item has focus; §9.1 | MN132, MN60 | HMI5, HMS3 | HMT1 |
+| §9.2 a dialog is open, wherever focus is (O5) | MN128 | HMI33, HMI34, HMS3 | HMT5, HMT6 |
+| §9.2 Ctrl, Cmd or Alt (O8) | MN125 | — | HMT8 |
+| §9.2 auto-repeat; §4.4 (O6) | MN126, MN131, MN133, MN134 | — | HMT3 |
+| §9.2 Shift, Caps Lock | MN121 | HMI27 | HMT8 |
+| §9.2 before first puzzle / generating / win | MN130 | HMI29 / HMI30 / HMI31 | — |
+| §9.2 selection unchanged; §4.2 | MN120, MN123 | HMI27 | HMT2 |
+| §9.2 Escape → menu button | MN124 | HMI26 | HMT2 |
+| §4.1 `aria-keyshortcuts` | — | HMI25 | HMT10 |
+| §11 menu open, focus outside it (O7) | MN135, MN136 | — | HMT7 |
+| §11 active coach session | — | HMI28 | — |
+| §11 opening while any dialog is open | MN128 | HMI33, HMI34 | HMT5, HMT6 |
+| §11 screen-reader browse mode | not testable here (§5 item 15) | | |
+| type-ahead target (O9) | MN42, MN132 | HMI5 | — |
+
+### 4.13 Guard-deletion table — A1
+
+Each deletion must fail at least one listed test. The Test Writer applies each once, in a
+scratch copy of the repo rather than the shared tree, and reports any that survives.
+
+| Delete or change | Fails |
+|---|---|
+| `_onShortcut` registration | MN120 |
+| the `'m'` operand / the `'M'` operand (key not accepted) | MN120 / MN121 |
+| the whole key test (any key opens) | MN129 |
+| `ctrlKey` / `metaKey` / `altKey` / `repeat` in `_onShortcut` | MN125 (one single-modifier case each; the AltGr case detects neither on its own) / MN126 |
+| `INPUT` / `SELECT` from `FORM_TAGS` | MN127 (one case each), HMI32 |
+| `TEXTAREA` from `FORM_TAGS` | MN127 only (HMI32 has no textarea) |
+| `modalOpen()` from the guard | MN128, HMI33, HMI34 |
+| `modalOpen` evaluated at mount instead of at press | MN128 control |
+| `preventDefault` in `_onShortcut` | MN120 |
+| `_open('first')` → `_open('last')` or a toggle | MN120 / MN135, MN136 |
+| adding an `_opened` early return | MN135, MN136 |
+| adding a `state.puzzle` / `generating` / `won` guard | MN130, HMI29–HMI31 |
+| `stopPropagation` in `_onMenuKeydown` | MN60, MN132 (focus returns to Statistics) |
+| `!e.repeat` in type-ahead | MN131, MN133 |
+| `preventDefault` on a repeated letter | MN133 |
+| repeat guard widened to all menu keys | MN134 |
+| `isOpen` always `false` / always `true` in `dialog.js` | UD18, HMI33 / UD18, HMI26 |
+| `isDialogOpen()` from the `main.js` hook | HMI33 (all three focus positions) |
+| `isStatsOpen()` from the `main.js` hook | HMI34 (`body` case only) |
+| the `modalOpen` hook itself | HMI26 |
+| `aria-keyshortcuts` from `index.html` | HMI25 |
 
 ---
 
@@ -626,3 +793,34 @@ diff against `main` is executed. Pre-existing uncovered blocks (honest-fallback 
    which is far inside the budget.
 9. **Out of scope, not tested:** game-key isolation in the confirmation dialog (aspec §18),
    `inert` on the page behind dialogs.
+
+**A1 (2026-11-28)**
+
+10. **M listeners do not stack.** aspec §14 says each rig mount adds another M listener.
+    `_onShortcut` is one module-level function, so `addEventListener` ignores the repeated
+    registration and it runs once. The §4.11 arrow listeners do stack. No test relies on
+    either; the ban on call counts stands.
+11. **The listener outlives `ui-menu.test.js`** on the shared unit page. No later file may
+    dispatch `m` or `M` on that page outside a form control; none does today. Integration
+    frames have their own document and are unaffected.
+12. **Vacuous passes.** Most A1 checks assert that nothing happens. The positive-control
+    rule (§1.2) and §4.13 exist for this; a Reviewer should reject an ignored-M test without
+    its control.
+13. **Synthetic M cannot drive browser defaults.** HMI32(a) cannot see the selector's
+    type-select, nor text entry in a field; HMT4 and HMT9 do. HMT4's type-select on a closed
+    select is platform dependent: Linux Chromium changes the value, macOS may open the popup.
+    Run it on Linux.
+14. **Races.** HMI29 uses HMI12's bounded retry, HMI30 uses HMI14's stalled worker. HMI31
+    must wait for the banner's focus move: M pressed inside that one frame opens the menu,
+    and the banner's focus to New Puzzle then closes it. That follows existing rules
+    (focus outside closes) and is too short to be player-visible; not tested.
+15. **Not automatable here:** screen-reader browse mode (fspec §11), physical Caps Lock and
+    AltGr layouts (synthesized in MN121, MN125), and Firefox find-as-you-type (the runner is
+    Chromium; `preventDefault` is asserted in MN120).
+16. **Not tested, by choice:** M with a coach recap or error toast showing, and with each
+    dev-tool confirmation. The recap and toast share no code with `_onShortcut`, and every
+    confirmation goes through the `dialog.js` `open` that HMI33 exercises. Recorder silence
+    follows from "dispatches nothing" (HMI26).
+17. **Known, not A1's (aspec §18):** modified `P`/`C` act, Escape on `body` does not close
+    Statistics, and the page behind a dialog is not inert. A1 tests must not assert fixes for
+    these. No performance test: M is the §16 menu opening.
