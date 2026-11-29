@@ -41,7 +41,7 @@ is gone, and the number pad tools are regrouped into two labelled columns.
 
 ## Tier 2 — Strong Candidates
 
-### Daily Puzzle
+### Daily Puzzle — deferred to V5 (2026-11-29)
 
 A deterministic daily puzzle seeded from the date — same puzzle for all players on a
 given day. Difficulty ramps across the week: Kiddie on Monday, scaling up to Nightmare on
@@ -52,7 +52,7 @@ Sunday. No server needed; the seed is computed client-side from the date.
 > Shipped in `6c4803e`; inspector stepping and side panel in `415ff16`. Specs: `rspec-005-dev-mode`, `fspec-005-dev-mode`,
 > `vspec-005-dev-mode`, `aspec-dev-mode`, `tspec-dev-mode`. Report:
 > `docs/misc/v4-devmode-sharing-report.md`. All tools below are built except **Force
-> technique**, which was deferred (it changes solver ordering and needs a soundness sweep).
+> technique**, dropped 2026-11-29 (it changes solver ordering and needs a soundness sweep).
 
 A suite of in-app diagnostic tools, gated behind a dev mode toggle (not visible to regular
 users).
@@ -76,7 +76,7 @@ renderer. Separates data bugs from rendering bugs without needing to instrument 
 profile of the generated puzzle. Useful for tuning retry limits on harder tiers and
 confirming difficulty ratings.
 
-**Force technique** — instruct the solver to skip lower-ranked techniques and surface a
+**Force technique** (dropped 2026-11-29) — instruct the solver to skip lower-ranked techniques and surface a
 specific one next. Lets us test coach rendering for a technique without constructing a
 board that naturally reaches it.
 
@@ -134,7 +134,10 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
 `aspec-hamburger-menu.md` §18, `review-hamburger-menu-v3.md`.
 
 - **Single-letter shortcuts and WCAG 2.1.4** (fspec-008 §14 N2): `P`, `C` and `M` cannot be
-  turned off or remapped. Decide whether to add a setting.
+  turned off or remapped. **In V4 (decided 2026-11-29):** add an on/off setting, kept
+  simple. To settle in requirements: whether it also covers digits, which 2.1.4 includes
+  and which act on the selected cell wherever focus is; and dropping `aria-keyshortcuts`
+  while off.
 - **Fixed 2026-11-29. Dialogs did not isolate keys:** clicking the Statistics text moved
   focus to `body`, so Escape did not close it and game keys reached the board; game keys
   also reached the board from the confirmation dialog.
@@ -145,7 +148,26 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
 - **Not changing (decided 2026-11-29). Right-click with the menu open** leaves it open with
   focus on `body`; Escape then does not close it (Escape part from reading the code).
 - **Late cell focus:** `M` within about 10 ms of an arrow key or Home is lost. Low player
-  impact; under consideration as a cleanup.
+  impact. **Deferred, possibly dropped (decided 2026-11-29):** wait to see whether it ever
+  occurs in production.
+
+### Close-Out Work (agreed 2026-11-29)
+
+- **`.htaccess` revalidation headers** (`debug-instrumentation-open-items.md` §4.2). Also
+  consider `.html`, which the recorded rule does not match. The headers cannot fix copies
+  browsers cached before they existed. Check the upload tool does not skip dotfiles, and
+  the §4.2 host checks.
+- **Deployment docs:** `aspec-overview` §9 cites a `deploy.txt` that does not exist; the
+  README exclusion list omits `js/tests` and `scripts`.
+- **Full suite run with a new coverage baseline.** The suite last ran in full (3022 passing,
+  0 failing, 8 pending) before the Statistics Enter-repeat guard in `9dbe179`.
+- **Screen reader test,** including the menu, `M`, and both dialogs, which can now take
+  focus themselves.
+- **Doc check:** `next-session.md` (May); `tspec-hamburger-menu` status still says A1 is a
+  draft; `fspec-002`, `fspec-003` and `tspec-coach` still say Draft.
+
+Not yet decided: pre-generation cache refill (§4.4), the PERF-D2/D4 soft targets, Safari
+and Firefox checks, V4 versions of the V3 coverage and performance reports.
 
 ---
 
