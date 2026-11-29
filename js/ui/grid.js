@@ -256,7 +256,7 @@ function _handleCellKeydown(e, i) {
     ArrowDown: 'down',
   }[e.key];
 
-  if (arrowDir) {
+  if (arrowDir && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     e.stopPropagation();
     _gameState.dispatch({ type: 'ARROW_NAV', direction: arrowDir });

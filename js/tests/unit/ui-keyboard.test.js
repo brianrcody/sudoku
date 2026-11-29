@@ -340,4 +340,32 @@ describe('ui/keyboard.js', () => {
       expect(document.activeElement).to.equal(grid);
     });
   });
+
+  describe('modified keys', () => {
+    const MODS = ['ctrlKey', 'metaKey', 'altKey'];
+    const KEYS = ['p', 'P', 'Home', '5', 'Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+
+    for (const mod of MODS) {
+      it(`UK22: game keys with ${mod} are left to the browser`, () => {
+        for (const key of KEYS) {
+          const e = keydown({ key, [mod]: true });
+          expect(fakeGs.dispatch.calls, key).to.be.empty;
+          expect(e.defaultPrevented, key).to.be.false;
+        }
+      });
+    }
+
+    it('UK23: Shift does not block P', () => {
+      keydown({ key: 'P', shiftKey: true });
+      expect(fakeGs.dispatch.calls.map(a => a.type)).to.deep.equal(['TOGGLE_MODE']);
+    });
+
+    for (const mod of ['ctrlKey', 'metaKey']) {
+      it(`UK24: ${mod}+Z still dispatches UNDO`, () => {
+        fakeGs.getState().undoSnapshot = {};
+        keydown({ key: 'z', [mod]: true });
+        expect(fakeGs.dispatch.calls.map(a => a.type)).to.deep.equal(['UNDO']);
+      });
+    }
+  });
 });

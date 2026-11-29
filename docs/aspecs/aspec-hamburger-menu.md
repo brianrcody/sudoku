@@ -309,7 +309,7 @@ so stopping propagation at the menu suppresses all of them (fspec §9.1). Then:
 |---|---|---|
 | ArrowDown / ArrowUp | Next / previous visible item, wrapping | yes |
 | Home / End | First / last visible item | yes |
-| Enter, Space | `_activate(_current)` | yes |
+| Enter, Space | `_activate(_current)`, unless `e.repeat` | yes |
 | Escape | `close({ focusButton: true })` | yes |
 | Tab (no Shift) | `close()`, then `hooks.nextFocus()?.focus()` | yes |
 | Shift+Tab | `close({ focusButton: true })` | yes |
@@ -511,7 +511,10 @@ comparison).
 - `#stats-close` `click` → `close()`.
 - `keydown` on the backdrop: **always** `stopPropagation()` (the page behind is inert to
   game shortcuts while the dialog is open). Escape → `preventDefault`, `close()`. Tab /
-  Shift+Tab → `preventDefault` (Close is the only focusable element; focus stays on it).
+  Shift+Tab → `preventDefault` and focus Close (the only Tab stop).
+- The backdrop has `tabindex="-1"`, so a click on the dialog's text focuses it rather than
+  `body`, and the handler above keeps seeing keys. Auto-repeated Enter is prevented, so an
+  Enter held on Statistics… does not press Close. `dialog.js` does the same.
 - Backdrop click: nothing (no listener).
 
 The confirmation dialog (`dialog.js`) and this dialog are separate modules sharing CSS
@@ -866,8 +869,8 @@ Every row of fspec §8.1 and §3.4, mapped to the code path that implements it.
   — opening any dialog closes the menu (`beforeOpen` and `focusin`); a dialog's backdrop
   covers the header, so the menu cannot open over one; a confirmation closes Statistics
   first (`beforeOpen`). Each surface handles its own Escape: the menu and Statistics stop
-  propagation; the confirmation dialog keeps its existing handler plus `keyboard.js`'s
-  global `closeDialog()` (both idempotent). With none open, Escape reaches `keyboard.js`,
+  propagation, as does the confirmation dialog; `keyboard.js`'s global `closeDialog()`
+  still closes a confirmation when focus is outside it. With none open, Escape reaches `keyboard.js`,
   whose `closeDialog()` is a no-op.
 
 ---
@@ -1206,7 +1209,7 @@ fix only.
 
 ## 18. Adjacent Observations (not in scope)
 
-- **Confirmation dialog does not isolate game keys.** With the existing confirmation
+- **Fixed 2026-11-29. Confirmation dialog does not isolate game keys.** With the existing confirmation
   open, focus is on Cancel (a `BUTTON`), so digits, `P`, `C`, Backspace and arrows still
   reach the game if a cell is still selected (possible when the dialog was opened from the
   keyboard, which does not deselect). The new Statistics dialog stops propagation (§5.4); the confirmation
@@ -1221,16 +1224,16 @@ fix only.
   text should be relaxed to "may import the shared services `srLive`, `dialog`, `notice`".
 
 **Found during A1 (not in scope):**
-- **Modified `P` and `C` fire the game action.** Neither guard reads Ctrl, Meta or Alt, so
+- **Fixed 2026-11-29 (all game keys). Modified `P` and `C` fire the game action.** Neither guard reads Ctrl, Meta or Alt, so
   Ctrl+P toggles the mode instead of printing and Ctrl+C runs Coach instead of copying.
-- **Focus on `body` with Statistics open** (click the dialog's text) defeats its key
+- **Fixed 2026-11-29 (`tabindex="-1"`). Focus on `body` with Statistics open** (click the dialog's text) defeats its key
   handling: Escape does not close it and game keys reach the board. Shift+Tab from there
   leaves the dialog for a page control, so the menu can also be opened by Enter on its
   button beneath an open dialog. `inert` on the page behind, or `tabindex="-1"` on the
   dialog, would fix both dialogs.
-- **Right-click with the menu open** leaves it open with focus on `body`; Escape then does
+- **Not changing (PD, 2026-11-29). Right-click with the menu open** leaves it open with focus on `body`; Escape then does
   not close it, and game keys reach the board.
-- **Holding Enter on the menu button** opens the menu and the repeat activates
+- **Fixed 2026-11-29. Holding Enter on the menu button** opens the menu and the repeat activates
   Statistics…. An `e.repeat` guard on item activation would fix it.
 - **M within a frame of an arrow key or Home is lost** (review v3, reproduced in headless
   Chromium: 14/20 at 0 ms, 1/20 at 10 ms, 0/20 from 15 ms). `grid.js` `_handleCellKeydown`

@@ -33,6 +33,7 @@ export function mount(root, { beforeOpen = null } = {}) {
       id="modal-backdrop"
       role="dialog"
       aria-modal="true"
+      tabindex="-1"
       aria-labelledby="modal-title"
       aria-describedby="modal-body"
     >
@@ -55,22 +56,26 @@ export function mount(root, { beforeOpen = null } = {}) {
   _confirmBtn.addEventListener('click', _handleConfirm);
 
   _backdrop.addEventListener('keydown', (e) => {
+    // The page behind is inert to game shortcuts while the dialog is open.
+    e.stopPropagation();
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
     }
-    // Trap focus within the dialog.
+    // Trap focus within the dialog. A click on its text focuses the backdrop
+    // itself (tabindex -1), so Tab from there enters at the matching end.
     if (e.key === 'Tab') {
       const focusable = [_cancelBtn, _confirmBtn];
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      const onBackdrop = document.activeElement === _backdrop;
       if (e.shiftKey) {
-        if (document.activeElement === first) {
+        if (onBackdrop || document.activeElement === first) {
           e.preventDefault();
           last.focus();
         }
       } else {
-        if (document.activeElement === last) {
+        if (onBackdrop || document.activeElement === last) {
           e.preventDefault();
           first.focus();
         }

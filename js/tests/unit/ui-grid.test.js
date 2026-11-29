@@ -100,6 +100,19 @@ describe('ui/grid.js', () => {
     expect(navCall.direction).to.equal('right');
   });
 
+  for (const mod of ['ctrlKey', 'metaKey', 'altKey']) {
+    it(`UG20: an arrow with ${mod} on a cell is left to the browser`, () => {
+      root = makeGridRoot();
+      fakeGs = makeFakeGameState({ puzzle: makePuzzle(), selected: 5 });
+      mount(root, fakeGs);
+      const cell = root.querySelector('.cell[data-index="5"]');
+      const e = new KeyboardEvent('keydown', { key: 'ArrowLeft', [mod]: true, bubbles: true, cancelable: true });
+      cell.dispatchEvent(e);
+      expect(fakeGs.dispatch.calls).to.be.empty;
+      expect(e.defaultPrevented).to.be.false;
+    });
+  }
+
   // UG6: Conflict class applied to conflict cells
   it('UG6: cells in the conflicts set have class "conflict"', () => {
     root = makeGridRoot();

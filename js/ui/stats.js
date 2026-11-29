@@ -70,7 +70,7 @@ export function isOpen() {
 
 function _buildDialog() {
   _root.innerHTML = `
-    <div class="modal-backdrop" id="stats-backdrop" role="dialog" aria-modal="true"
+    <div class="modal-backdrop" id="stats-backdrop" role="dialog" aria-modal="true" tabindex="-1"
          aria-labelledby="stats-dialog-title">
       <div class="modal modal-stats">
         <h2 id="stats-dialog-title">Statistics</h2>
@@ -105,7 +105,12 @@ function _buildDialog() {
       e.preventDefault();
       close();
     } else if (e.key === 'Tab') {
-      // Close is the only focusable element, so focus stays on it.
+      // Close is the only Tab stop; focus may be on the backdrop after a click
+      // on the dialog's text.
+      e.preventDefault();
+      _closeBtn.focus();
+    } else if (e.key === 'Enter' && e.repeat) {
+      // A held Enter that opened the dialog must not press Close.
       e.preventDefault();
     }
   });

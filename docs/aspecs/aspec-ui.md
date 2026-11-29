@@ -149,7 +149,8 @@ export function close()                                                         
 `mount(root)` takes only one argument — no `gameState`. It must be called once before `open`. `open` and `close` are standalone named exports, not methods on a returned object.
 
 - `role="dialog"`, `aria-modal="true"`, `aria-labelledby` pointing at the title element.
-- Focus trap: Tab cycles within the dialog while open.
+- Focus trap: Tab cycles within the dialog while open. The backdrop has `tabindex="-1"` so a click on its text keeps focus inside.
+- Keydowns inside the dialog stop propagating, so game shortcuts never see them.
 - Escape key dismisses (equivalent to Cancel).
 - Enter on the focused button confirms or cancels.
 - On open: focus moves to the Cancel button (default focus target per fspec §14.4).
@@ -208,6 +209,8 @@ Global `keydown` handler on `document`.
 | P / p | `TOGGLE_MODE` | Only when focus is not in an `input`, `select`, or `textarea` |
 | Home | `SELECT_FIRST_CELL` | Always focuses index 0 (row 1, col 1), regardless of given status; same focus guard as P |
 | Escape | Close dialog | Dismissed via `dialog.close()` |
+
+Keys held with Ctrl, Meta or Alt are ignored here, in `grid.js` (cell arrows) and in `coach.js`, except Ctrl/Cmd+Z and Escape.
 
 > **Note:** The `C / c` keyboard shortcut (invoke Coach) is handled in `coach.js`, not `keyboard.js`. Its focus guard is identical to the P-guard above. See `aspec-coach-ui.md` §6.5.
 

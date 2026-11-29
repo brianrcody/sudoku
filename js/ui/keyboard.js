@@ -4,6 +4,7 @@
  * Handles: digits 1–9, Backspace/Delete, arrow keys, P (pen/pencil toggle),
  * Home (select and focus the first cell), Escape (close dialogs). All dispatched via GameState.
  * Digit, erase, and arrow shortcuts are ignored while a text field has focus.
+ * Keys held with Ctrl, Cmd or Alt are left to the browser, except Ctrl/Cmd+Z.
  */
 
 import { close as closeDialog } from './dialog.js';
@@ -22,6 +23,22 @@ export function mount(root, gameState) {
       closeDialog();
       return;
     }
+
+    // Undo: Ctrl+Z (Win/Linux) or Cmd+Z (Mac). Single-level; no redo.
+    if ((e.key === 'z' || e.key === 'Z') &&
+        (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+      if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) return;
+      const state = gameState.getState();
+      if (state.undoSnapshot === null || state.won === true || state.generating === true) {
+        return;  // do not preventDefault — leave native Ctrl+Z intact
+      }
+      e.preventDefault();
+      gameState.dispatch({ type: 'UNDO' });
+      return;
+    }
+
+    // Every other combination belongs to the browser or OS (Ctrl+P, Alt+Left, …).
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     // Text fields keep their own digits, erase keys, and caret movement.
     const inTextField = tag === 'INPUT' || tag === 'TEXTAREA';
@@ -45,19 +62,6 @@ export function mount(root, gameState) {
     if ((e.key === 'p' || e.key === 'P') && !inInput) {
       e.preventDefault();
       gameState.dispatch({ type: 'TOGGLE_MODE' });
-      return;
-    }
-
-    // Undo: Ctrl+Z (Win/Linux) or Cmd+Z (Mac). Single-level; no redo.
-    if ((e.key === 'z' || e.key === 'Z') &&
-        (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
-      if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) return;
-      const state = gameState.getState();
-      if (state.undoSnapshot === null || state.won === true || state.generating === true) {
-        return;  // do not preventDefault — leave native Ctrl+Z intact
-      }
-      e.preventDefault();
-      gameState.dispatch({ type: 'UNDO' });
       return;
     }
 

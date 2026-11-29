@@ -282,6 +282,7 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 | MN134 | the repeat guard is limited to type-ahead | open; `{ArrowDown, repeat}` ×2, `{End, repeat}` | Share → Reset; then `#mi-hand` |
 | MN135 | m with the menu open and focus on body goes to the first item | open; focus School; `item.blur()`; `m` on `body` | open throughout; focus `#mi-stats`; it alone `tabindex="0"` (School back to -1); prevented |
 | MN136 | m with the menu open and focus on the menu button goes to the first item | open; focus button (inside root, so the menu stays open); `m` | as MN135; not a toggle |
+| MN137 | an auto-repeated Enter or Space does not activate an item | open; Enter, Space with `repeat`; then Enter | consumed, menu open, focus unmoved; then activates |
 
 ### 2.2 `unit/ui-requestFocus.test.js` (new) — aspec §6
 
@@ -342,6 +343,8 @@ everything; *nowhere (null)* = fake `doc = { activeElement: null, body: document
 | US20 | opening and closing change no game or statistics state | open; close | `dispatch.calls` empty; fake statistics has no write method called |
 | US21 | a stats map of null renders zeros | `statistics.get = () => null` | every row 0/0 (pre-existing arm in the reworked module) |
 | US22 | a missing tbody is tolerated | remove `#stats-tbody`; fire `stats-changed` | no throw. *Only if the `if (!tbody)` guard survives the rework; if the Implementor removes it, drop this test.* |
+| US23 | focus on the dialog itself | focus the backdrop; Tab, Shift+Tab, Escape | focus Close; focus Close; closed with focus on the trigger |
+| US24 | an auto-repeated Enter does not press Close | Enter with `repeat`, then without | prevented, dialog open; then default kept |
 
 ### 2.4 `unit/ui-share.test.js` (extended; SH1–SH16 repaired by the Implementor)
 
@@ -384,6 +387,7 @@ everything; *nowhere (null)* = fake `doc = { activeElement: null, body: document
 | UD19 | (A1) isOpen is false once confirmed | `onConfirm` records `isOpen()`; confirm | `false` inside `onConfirm` and after |
 | UD20 | (A1) isOpen is false when onCancel runs | `onCancel` records `isOpen()`; Cancel | `false` |
 | UD21 | (A1) isOpen stays true when a second open replaces the first | `open` ×2; then Cancel | `true` after each `open`; `false` after Cancel |
+| UD22–UD25 | confirmation key and focus isolation (bug fix 2026-11-29) | keys inside the dialog; Tab, Shift+Tab, Escape from the backdrop | no keydown reaches `document`; backdrop focusable, not a Tab stop; focus stays inside; Escape closes |
 
 ### 2.8 `unit/foreground.test.js` (extended)
 

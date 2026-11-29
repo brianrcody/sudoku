@@ -201,7 +201,7 @@ between items.
 | ArrowUp | Previous visible item; wraps from first to last |
 | Home | First visible item |
 | End | Last visible item |
-| Enter or Space | Activate the focused item (§5) |
+| Enter or Space | Activate the focused item (§5). Auto-repeat from a held key does nothing |
 | A printable character | Type-ahead: focus moves to the next visible item, after the focused one and wrapping, whose visible label starts with that character (case-insensitive). No match: nothing happens. Auto-repeat from a held key does nothing (A1) |
 | ArrowLeft, ArrowRight | Nothing |
 | Escape, Tab, Shift+Tab | See §4.3 |
@@ -361,9 +361,10 @@ when the dialog opens and are correct for as long as it stays open.
 ### 6.2 Behavior
 
 - Modal, like the confirmation dialog: the page behind it is inert, and focus is trapped
-  in the dialog.
+  in the dialog. A click on the dialog's text keeps focus inside it.
 - On open, focus moves to Close.
-- **Closes on:** Close (click, tap, Enter, Space) or Escape. A click on the backdrop does
+- **Closes on:** Close (click, tap, Enter, Space) or Escape. Auto-repeat of a held Enter
+  does nothing. A click on the backdrop does
   nothing, matching the confirmation dialog.
 - On close, focus moves to the menu button. The menu stays closed.
 - Opening and closing the dialog changes no game or statistics state.

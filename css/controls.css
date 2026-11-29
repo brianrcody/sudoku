@@ -460,6 +460,9 @@ body.theme-terminal .modal-backdrop {
   display: flex;
 }
 
+/* Focused only by a click on the dialog's text; never a Tab stop. */
+.modal-backdrop:focus { outline: none; }
+
 .modal {
   background: var(--modal-bg);
   border-radius: 10px;

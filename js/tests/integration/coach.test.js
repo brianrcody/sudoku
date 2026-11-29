@@ -1312,6 +1312,22 @@ describe('integration/coach: keyboard shortcut', () => {
 
     expect(gameState.getState().coachSession).to.not.equal(null);
   });
+
+  it('CT-KB3: C with Ctrl, Cmd or Alt does not trigger coach', async () => {
+    const gameState = gs(iframe);
+    const { rank01 } = await import('/js/tests/fixtures/puzzles/coach/index.js');
+    loadFixturePuzzle(gameState, rank01);
+    await wait(100);
+
+    const { KeyboardEvent } = iframe.contentWindow;
+    for (const mod of ['ctrlKey', 'metaKey', 'altKey']) {
+      const e = new KeyboardEvent('keydown', { key: 'c', [mod]: true, bubbles: true, cancelable: true });
+      doc(iframe).dispatchEvent(e);
+      await wait(50);
+      expect(gameState.getState().coachSession, mod).to.equal(null);
+      expect(e.defaultPrevented, mod).to.be.false;
+    }
+  }).timeout(18000);
 });
 
 // ---------------------------------------------------------------------------

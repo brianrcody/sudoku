@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unit tests for js/ui/dialog.js (UD1–UD21; UD14–UD21 tspec-hamburger-menu §2.7).
+ * @fileoverview Unit tests for js/ui/dialog.js (UD1–UD25; UD14–UD21 tspec-hamburger-menu §2.7).
  */
 
 import { mount, open, close, isOpen } from '../../ui/dialog.js';
@@ -264,6 +264,54 @@ describe('ui/dialog.js', () => {
       expect(isOpen(), 'second open').to.be.true;
       root.querySelector('#modal-cancel').click();
       expect(isOpen(), 'after Cancel').to.be.false;
+    });
+  });
+
+  // ── Key and focus isolation ───────────────────────────────────────────────
+
+  describe('isolation', () => {
+    const backdrop = () => root.querySelector('#modal-backdrop');
+    const press = (el, key, mods = {}) => el.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods }));
+
+    it('UD22: no key inside the dialog reaches the game', () => {
+      openTestDialog();
+      const seen = [];
+      const spy = e => seen.push(e.key);
+      document.addEventListener('keydown', spy);
+      try {
+        for (const key of ['5', 'p', 'c', 'Backspace', 'ArrowDown', 'Home', 'Tab', 'Escape']) {
+          press(document.activeElement, key);
+        }
+      } finally {
+        document.removeEventListener('keydown', spy);
+      }
+      expect(seen).to.be.empty;
+      expect(isOpen()).to.be.false;
+    });
+
+    it('UD23: the dialog itself can take focus but is not a Tab stop', () => {
+      openTestDialog();
+      backdrop().focus();
+      expect(document.activeElement).to.equal(backdrop());
+      expect(backdrop().tabIndex).to.equal(-1);
+    });
+
+    for (const [name, mods, id] of [['Tab', {}, 'modal-cancel'], ['Shift+Tab', { shiftKey: true }, 'modal-confirm']]) {
+      it(`UD24: ${name} from the dialog itself stays inside`, () => {
+        openTestDialog();
+        backdrop().focus();
+        press(backdrop(), 'Tab', mods);
+        expect(document.activeElement.id).to.equal(id);
+      });
+    }
+
+    it('UD25: Escape from the dialog itself closes it', () => {
+      openTestDialog();
+      backdrop().focus();
+      press(backdrop(), 'Escape');
+      expect(isOpen()).to.be.false;
+      expect(document.activeElement).to.equal(triggerBtn);
     });
   });
 });

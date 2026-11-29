@@ -314,6 +314,31 @@ describe('ui/stats.js', () => {
       }
     });
 
+    it('US23: with focus on the dialog itself, Tab returns to Close and Escape closes', () => {
+      mountStats();
+      open(trigger);
+      expect(backdrop().tabIndex).to.equal(-1);
+      for (const mods of [{}, { shiftKey: true }]) {
+        backdrop().focus();
+        expect(document.activeElement).to.equal(backdrop());
+        const e = key(backdrop(), 'Tab', mods);
+        expect(document.activeElement).to.equal(closeBtn());
+        expect(e.defaultPrevented).to.be.true;
+      }
+      backdrop().focus();
+      key(backdrop(), 'Escape');
+      expect(isOpen()).to.be.false;
+      expect(document.activeElement).to.equal(trigger);
+    });
+
+    it('US24: an auto-repeated Enter does not press Close; a fresh one keeps its default', () => {
+      mountStats();
+      open(trigger);
+      expect(key(closeBtn(), 'Enter', { repeat: true }).defaultPrevented).to.be.true;
+      expect(isOpen()).to.be.true;
+      expect(key(closeBtn(), 'Enter').defaultPrevented).to.be.false;
+    });
+
     it('US16: other keys keep their default', () => {
       mountStats();
       open(trigger);

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unit tests for js/ui/menu.js (MN1–MN136, tspec-hamburger-menu §2.1).
+ * @fileoverview Unit tests for js/ui/menu.js (MN1–MN137, tspec-hamburger-menu §2.1).
  *
  * Every test mounts a fresh rig (§1.2): the static `.menu-wrap` markup of
  * aspec §3.2, outside targets, stub hooks and a fake MediaQueryList. menu.js
@@ -1301,6 +1301,19 @@ describe('ui/menu.js', () => {
         key(active(), k, { repeat: true });
         expect(active(), k).to.equal(rig.$(id));
       }
+    });
+
+    it('MN137: an auto-repeated Enter or Space does not activate an item', () => {
+      makeMenuRig();
+      openByClick();
+      for (const k of ['Enter', ' ']) {
+        const e = key(active(), k, { repeat: true });
+        expect(e.defaultPrevented, k).to.be.true;
+        expect(isOpen(), k).to.be.true;
+        expect(active(), k).to.equal(rig.$('mi-stats'));
+      }
+      key(active(), 'Enter');
+      expect(isOpen()).to.be.false;
     });
 
     it('MN135: m with the menu open and focus on body goes to the first item', () => {

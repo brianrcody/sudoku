@@ -199,6 +199,11 @@ one-handed.
 **Rationale for C as the coach shortcut:** Mirrors the P pattern — single-letter,
 mnemonic (C for Coach), no browser conflict in-game.
 
+Shortcuts ignore any key held with Ctrl, Cmd or Alt, which stays with the browser or OS
+(Ctrl+P prints, Alt+Left goes back). Ctrl/Cmd+Z is the only exception. Shift does not matter.
+
+While a confirmation dialog is open, keys pressed in it never reach the game.
+
 If no cell is currently selected, digit keys (1–9), Backspace, and Delete have no effect.
 Arrow keys when no cell is selected select index 0 (row 1, column 1), consistent with Home.
 

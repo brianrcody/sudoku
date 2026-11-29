@@ -281,7 +281,8 @@ function _onMenuKeydown(e) {
     case 'Enter':
     case ' ':
       e.preventDefault();
-      _activate(_current);
+      // A held Enter that opened the menu must not activate the first item.
+      if (!e.repeat) _activate(_current);
       return;
     case 'Escape':
       e.preventDefault();
