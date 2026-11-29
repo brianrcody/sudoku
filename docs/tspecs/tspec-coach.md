@@ -147,6 +147,7 @@ Coach Mode splits cleanly into three test surfaces:
 | CT-CA1–CT-CA4 Erase / New Puzzle / Reset / Difficulty | Yes | CT-CA1 uses `twoNakedSingles()`: its scratch fill consumes the first single while the second keeps the session alive, so it erases a real digit (rank01's missing `solution` previously made the fill a silent no-op) |
 | CT-EC1–CT-EC4 elim completion + pencil retention + pre-cleared candidates | Yes | |
 | CT-KB1, CT-KB2 keyboard `C` with body focus / BUTTON focus (both trigger) | Yes | |
+| CT-KB3 keyboard `C` with Ctrl, Cmd or Alt ignored | Yes | |
 | CT-HK1 keyboard `C` — INPUT / SELECT / TEXTAREA focus-tag guards | Yes | |
 | CT-A11y1, CT-A11y2 aria-describedby on coached / not on non-coached | Yes | |
 | CT-A11y3 Coach button aria-label reverts to "Coach" after session end | Yes | |

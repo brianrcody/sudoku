@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unit tests for js/ui/keyboard.js (UK1–UK10).
+ * @fileoverview Unit tests for js/ui/keyboard.js (UK1–UK24).
  *
  * keyboard.js attaches a single keydown listener to document. Each test
  * dispatches keyboard events and verifies dispatch calls on the fake game state.

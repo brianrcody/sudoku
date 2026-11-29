@@ -135,14 +135,15 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
 
 - **Single-letter shortcuts and WCAG 2.1.4** (fspec-008 §14 N2): `P`, `C` and `M` cannot be
   turned off or remapped. Decide whether to add a setting.
-- **Fixed 2026-11-29. Dialogs do not isolate keys:** clicking the Statistics text moves focus to `body`, so
-  Escape does not close it and game keys reach the board; game keys also reach the board
-  from the confirmation dialog.
-- **Fixed 2026-11-29, for all game keys. Modified `P` and `C`:** Ctrl+P toggles the mode; Ctrl+C runs Coach (from reading the
-  code).
-- **Fixed 2026-11-29, also on the Statistics… item. Held Enter on the menu button** opens the menu, then activates Statistics….
-- **Not changing (decided 2026-11-29). Right-click with the menu open** leaves it open with focus on `body`; Escape then does
-  not close it (Escape part from reading the code).
+- **Fixed 2026-11-29. Dialogs did not isolate keys:** clicking the Statistics text moved
+  focus to `body`, so Escape did not close it and game keys reached the board; game keys
+  also reached the board from the confirmation dialog.
+- **Fixed 2026-11-29, for all game keys. Modified `P` and `C`:** Ctrl+P toggled the mode;
+  Ctrl+C ran Coach.
+- **Fixed 2026-11-29, also on the Statistics… item. Held Enter on the menu button** opened
+  the menu, then activated Statistics….
+- **Not changing (decided 2026-11-29). Right-click with the menu open** leaves it open with
+  focus on `body`; Escape then does not close it (Escape part from reading the code).
 - **Late cell focus:** `M` within about 10 ms of an arrow key or Home is lost. Low player
   impact; under consideration as a cleanup.
 

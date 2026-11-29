@@ -200,7 +200,8 @@ one-handed.
 mnemonic (C for Coach), no browser conflict in-game.
 
 Shortcuts ignore any key held with Ctrl, Cmd or Alt, which stays with the browser or OS
-(Ctrl+P prints, Alt+Left goes back). Ctrl/Cmd+Z is the only exception. Shift does not matter.
+(Ctrl+P prints, Alt+Left goes back). The exceptions are Ctrl/Cmd+Z, and Escape, which
+closes a dialog either way. Shift does not block `P`, `C` or `M`.
 
 While a confirmation dialog is open, keys pressed in it never reach the game.
 

@@ -502,6 +502,7 @@ XYC1 length-4 chain; XYC2 length-6 chain; XYC3 non-fire; AIC1 short AIC; AIC2 lo
 | UG10 | aria-label constructed from row/col/contents/state | U | A11y label | conflict cell | label includes "conflict" term |
 | UG11 | Re-render skipped when changed keys irrelevant | U | Short-circuit branch | change to stats only | no DOM writes |
 | UG12 | Outside-grid click deselects | I | §4.2 deselection | click body | DESELECT dispatched |
+| UG20 | Cell arrow with Ctrl, Cmd or Alt ignored | U | Modifier guard | modified ArrowLeft on a cell | no dispatch, default kept |
 
 ### 2.26 `js/ui/numpad.js` — `tests/unit/ui-numpad.test.js`
 
@@ -598,6 +599,9 @@ XYC1 length-4 chain; XYC2 length-6 chain; XYC3 non-fire; AIC1 short AIC; AIC2 lo
 | UK8 | P ignored when focus is in input/select/textarea | U | P-guard branch | input focus | no dispatch |
 | UK9 | Escape closes open dialogs | U | Escape | open dialog | dialog closed |
 | UK10 | Tab/Shift+Tab let browser handle (not preventDefault) | U | Pass-through | tab key | not intercepted |
+| UK22 | Game keys with Ctrl, Cmd or Alt ignored | U | Modifier guard | each key × each modifier | no dispatch, default kept |
+| UK23 | Shift does not block P | U | Modifier guard | Shift+P | TOGGLE_MODE |
+| UK24 | Ctrl/Cmd+Z survives the guard | U | Modifier guard | Ctrl+Z, Cmd+Z | UNDO |
 
 ### 2.34 Integration — `tests/integration/game-flows.test.js`
 
@@ -791,6 +795,7 @@ c8 `--include=js/** --exclude=js/tests/**` gate enforced by test runner. `run.js
 | §4.2 given-skip | S6 |
 | §5.2 P key input-focus guard | UK7, UK8 |
 | §5.2 C key input-focus guard | CT-KB1, CT-KB2 |
+| §5.2 Ctrl, Cmd or Alt ignored | UK22–UK24, UG20, CT-KB3 |
 | §5.2 arrow with no selection | UK6 |
 | §6.2 replace existing pen digit | S13 |
 | §6.2 same-digit no-op | S12 |

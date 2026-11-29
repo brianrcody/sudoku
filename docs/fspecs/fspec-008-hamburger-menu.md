@@ -11,6 +11,10 @@
 > §9.2, §11, §12 and §14, plus auto-repeat in §4.4. Architect issues O5–O9 resolved in place
 > 2026-11-28 (aspec-hamburger-menu §17). Visual Designer not engaged: no visible hint.
 
+> **Bug fixes 2026-11-29.** Auto-repeat of Enter or Space activates no menu item (§4.4) and
+> does not press Close in Statistics (§6.2); a click on a dialog's text keeps focus inside
+> it (§6.2). Dialog and modifier-key rules for the game shortcuts are in fspec-001 §5.2.
+
 ---
 
 ## Table of Contents

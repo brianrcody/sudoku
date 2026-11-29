@@ -680,6 +680,7 @@ function _wireButton() {
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName ?? '';
     if ((e.key === 'c' || e.key === 'C') &&
+        !e.ctrlKey && !e.metaKey && !e.altKey &&
         !['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) {
       e.preventDefault();
       _onCoachPressed();

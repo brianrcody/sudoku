@@ -279,7 +279,7 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 | MN131 | holding m opens the menu and stays on Statistics | `m` on `body`, then `{m, repeat}` ×5 on the focused element | open; focus `#mi-stats` |
 | MN132 | m on a focused item is type-ahead only | open; `docKeySpy`; `m`, then `M` | Minimalist, then Mountain (not back to Statistics); open; spy document/window 0; both prevented |
 | MN133 | an auto-repeated letter in the menu is consumed but does not move focus | open; `{m, repeat}`, `{s, repeat}`, `{x, repeat}` on Statistics. Control: `m` | focus unchanged and prevented ×3, open; control moves to Minimalist |
-| MN134 | the repeat guard is limited to type-ahead | open; `{ArrowDown, repeat}` ×2, `{End, repeat}` | Share → Reset; then `#mi-hand` |
+| MN134 | arrows and End still repeat | open; `{ArrowDown, repeat}` ×2, `{End, repeat}` | Share → Reset; then `#mi-hand` |
 | MN135 | m with the menu open and focus on body goes to the first item | open; focus School; `item.blur()`; `m` on `body` | open throughout; focus `#mi-stats`; it alone `tabindex="0"` (School back to -1); prevented |
 | MN136 | m with the menu open and focus on the menu button goes to the first item | open; focus button (inside root, so the menu stays open); `m` | as MN135; not a toggle |
 | MN137 | an auto-repeated Enter or Space does not activate an item | open; Enter, Space with `repeat`; then Enter | consumed, menu open, focus unmoved; then activates |
@@ -712,7 +712,7 @@ Every row of the fspec §9.2 table, then the other A1 passages.
 | §9.2 a menu item has focus; §9.1 | MN132, MN60 | HMI5, HMS3 | HMT1 |
 | §9.2 a dialog is open, wherever focus is (O5) | MN128 | HMI33, HMI34, HMS3 | HMT5, HMT6 |
 | §9.2 Ctrl, Cmd or Alt (O8) | MN125 | — | HMT8 |
-| §9.2 auto-repeat; §4.4 (O6) | MN126, MN131, MN133, MN134 | — | HMT3 |
+| §9.2 auto-repeat; §4.4 (O6) | MN126, MN131, MN133, MN134, MN137 | — | HMT3 |
 | §9.2 Shift, Caps Lock | MN121 | HMI27 | HMT8 |
 | §9.2 before first puzzle / generating / win | MN130 | HMI29 / HMI30 / HMI31 | — |
 | §9.2 selection unchanged; §4.2 | MN120, MN123 | HMI27 | HMT2 |

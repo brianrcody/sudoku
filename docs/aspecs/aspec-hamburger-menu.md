@@ -859,19 +859,21 @@ Every row of fspec §8.1 and §3.4, mapped to the code path that implements it.
   listener being a bubble-phase `document` listener. Add a code comment at the menu
   listener stating that dependency, and a unit test that a `keydown` dispatched on a
   focused item does not reach a `document` listener (§14).
-- **While the Statistics dialog is open:** suppressed the same way at `#stats-backdrop`.
+- **While either dialog is open:** suppressed the same way at `#stats-backdrop` and
+  `#modal-backdrop`.
 - **Menu shortcut M (§9.2, A1):** handled in `menu.js` (§4.12); nothing is added to
   `keyboard.js`. Previously there was no menu shortcut. While a menu item has focus, M is
   type-ahead only, by the first bullet. While either dialog is open, `modalOpen` blocks
-  it. The second bullet's isolation holds only for keys pressed inside the Statistics
-  dialog, not with focus on `body` (§18).
+  it. The second bullet's isolation covers keys pressed inside a dialog, which includes
+  after a click on its text (§5.4). It would not cover focus on `body`, so `modalOpen` is
+  still needed.
 - **Escape precedence (§9.3):** the three surfaces are mutually exclusive by construction
   — opening any dialog closes the menu (`beforeOpen` and `focusin`); a dialog's backdrop
   covers the header, so the menu cannot open over one; a confirmation closes Statistics
   first (`beforeOpen`). Each surface handles its own Escape: the menu and Statistics stop
   propagation, as does the confirmation dialog; `keyboard.js`'s global `closeDialog()`
-  still closes a confirmation when focus is outside it. With none open, Escape reaches `keyboard.js`,
-  whose `closeDialog()` is a no-op.
+  still closes a confirmation when focus is outside it. With none open, Escape reaches
+  `keyboard.js`, whose `closeDialog()` is a no-op.
 
 ---
 
@@ -1209,12 +1211,11 @@ fix only.
 
 ## 18. Adjacent Observations (not in scope)
 
-- **Fixed 2026-11-29. Confirmation dialog does not isolate game keys.** With the existing confirmation
-  open, focus is on Cancel (a `BUTTON`), so digits, `P`, `C`, Backspace and arrows still
-  reach the game if a cell is still selected (possible when the dialog was opened from the
-  keyboard, which does not deselect). The new Statistics dialog stops propagation (§5.4); the confirmation
-  dialog is unchanged. Worth a one-line fix (`stopPropagation` in its backdrop keydown)
-  in a later pass.
+- **Fixed 2026-11-29. Confirmation dialog did not isolate game keys.** With focus on Cancel
+  (a `BUTTON`), digits, Backspace and arrows reached the game if a cell was still selected
+  (possible when the dialog was opened from the keyboard, which does not deselect); `P` and
+  `C` reached it either way. Its backdrop keydown now stops propagation, as Statistics
+  does (§5.4).
 - **Neither dialog sets `inert`** on the page behind; they rely on the backdrop (pointer)
   and focus trap (keyboard). The Statistics dialog matches the confirmation dialog, as the
   fspec asks.
@@ -1224,17 +1225,17 @@ fix only.
   text should be relaxed to "may import the shared services `srLive`, `dialog`, `notice`".
 
 **Found during A1 (not in scope):**
-- **Fixed 2026-11-29 (all game keys). Modified `P` and `C` fire the game action.** Neither guard reads Ctrl, Meta or Alt, so
-  Ctrl+P toggles the mode instead of printing and Ctrl+C runs Coach instead of copying.
-- **Fixed 2026-11-29 (`tabindex="-1"`). Focus on `body` with Statistics open** (click the dialog's text) defeats its key
-  handling: Escape does not close it and game keys reach the board. Shift+Tab from there
-  leaves the dialog for a page control, so the menu can also be opened by Enter on its
-  button beneath an open dialog. `inert` on the page behind, or `tabindex="-1"` on the
-  dialog, would fix both dialogs.
-- **Not changing (PD, 2026-11-29). Right-click with the menu open** leaves it open with focus on `body`; Escape then does
-  not close it, and game keys reach the board.
-- **Fixed 2026-11-29. Holding Enter on the menu button** opens the menu and the repeat activates
-  Statistics…. An `e.repeat` guard on item activation would fix it.
+- **Fixed 2026-11-29. Modified `P` and `C` fired the game action.** Neither guard read Ctrl,
+  Meta or Alt, so Ctrl+P toggled the mode and Ctrl+C ran Coach. All game keys now ignore
+  those modifiers, except Ctrl/Cmd+Z.
+- **Fixed 2026-11-29. Focus on `body` with Statistics open** (after a click on its text)
+  defeated its key handling: Escape did not close it, game keys reached the board, and
+  Shift+Tab left the dialog. `tabindex="-1"` on both backdrops now keeps focus inside.
+- **Not changing (PD, 2026-11-29). Right-click with the menu open** leaves it open with
+  focus on `body`; Escape then does not close it, and game keys reach the board.
+- **Fixed 2026-11-29. Holding Enter on the menu button** opened the menu and the repeat
+  activated Statistics…. Item activation now ignores `e.repeat`, as does Close in
+  Statistics.
 - **M within a frame of an arrow key or Home is lost** (review v3, reproduced in headless
   Chromium: 14/20 at 0 ms, 1/20 at 10 ms, 0/20 from 15 ms). `grid.js` `_handleCellKeydown`
   and the `keyboard.js` Home/arrow branches focus the cell in a `requestAnimationFrame`;

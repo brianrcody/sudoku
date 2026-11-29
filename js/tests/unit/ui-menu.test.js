@@ -1294,7 +1294,7 @@ describe('ui/menu.js', () => {
       expect(active()).to.equal(rig.$('mi-theme-minimalist'));
     });
 
-    it('MN134: the repeat guard is limited to type-ahead', () => {
+    it('MN134: arrows and End still repeat', () => {
       makeMenuRig();
       openByClick();
       for (const [k, id] of [['ArrowDown', 'mi-share'], ['ArrowDown', 'mi-reset'], ['End', 'mi-hand']]) {
