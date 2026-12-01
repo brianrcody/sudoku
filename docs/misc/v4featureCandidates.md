@@ -165,8 +165,9 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
   focus themselves. Guide: `screen-reader-verification.md`. Product
   Director pass done 2026-11-30: accepted for V4; improvements are a V5 candidate
   (`v5featureCandidates.md`).
-- **Doc check:** `next-session.md` (May); `tspec-hamburger-menu` status still says A1 is a
-  draft; `fspec-002`, `fspec-003` and `tspec-coach` still say Draft.
+- **Doc check.** Done 2026-11-30: `next-session.md` marked superseded; `fspec-002` and
+  `fspec-003` corrected where found to differ from shipped behavior and marked Final; `tspec-coach` and
+  `tspec-harder-tiers` statuses set.
 
 Not yet decided: pre-generation cache refill (§4.4), the PERF-D2/D4 soft targets, Safari
 and Firefox checks, V4 versions of the V3 coverage and performance reports.

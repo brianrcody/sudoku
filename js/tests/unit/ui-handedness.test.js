@@ -35,7 +35,9 @@ describe('ui/handedness.js', () => {
     mountSrLive(document.body);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // A pending announcement would land in the next test's live region.
+    await nextFrame();
     srLive.remove();
   });
 

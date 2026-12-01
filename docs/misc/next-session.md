@@ -1,5 +1,20 @@
 # Next Session — Post-v1 Backlog
 
+> **Superseded 2026-11-30; kept as history.** Nothing below is a current plan. V2 and V3 have
+> shipped since. Remaining V4 work is in `v4featureCandidates.md`; V5 candidates are in
+> `v5featureCandidates.md`. Checked against the code on 2026-11-30:
+>
+> - **Done:** CT-NT3–NT5, CT-W1, CT-SR1/SR2, CT-HP1, CT-HK1, CT-A11y3–6, CT-PERF1 and SS1–SS19
+>   exist, including the SS19 precondition. The SS16 correction is in `tspec-coach`. The
+>   cold-start parity item is covered by the PERF-NEW per-attempt budgets (all tiers but
+>   Diabolical, which `perf.test.js` explains). The coverage figures are out of date (`state.js` is at 99.14%
+>   branch).
+> - **Still open:** fixtures `rank06` and `rank09Col` (`coach-fixture-tracker.md`); `run.js`
+>   still writes HTTP URLs and has no coverage gate (`tspec-001` §3.12 now says so).
+>   Per-file coverage gaps belong to the post-V4
+>   point release.
+> - **Not checked:** Hard generation on slow hardware; grid clipping below about 220 px.
+
 v1 is **signed off** as of 2026-04-30. All iteration exit criteria
 addressed. Sign-off artifacts in `docs/misc/`:
 - `CodeCoverageV1.md`

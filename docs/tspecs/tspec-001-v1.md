@@ -571,7 +571,7 @@ XYC1 length-4 chain; XYC2 length-6 chain; XYC3 non-fire; AIC1 short AIC; AIC2 lo
 |---|---|---|---|---|---|
 | UL1 | announce writes text to region | U | Base | 'hello' | region text 'hello' |
 | UL2 | Double-frame clear-then-set re-announces same message | U | Re-announce branch | announce twice same | region cleared then re-set |
-| UL3 | Region attrs aria-live=assertive aria-atomic=true role=status | U | A11y | — | attrs present |
+| UL3 | `index.html` region: aria-live=assertive, aria-atomic=true, no role | U | A11y | fetch and parse `/index.html` | attrs present; no `role` |
 
 ### 2.32 `js/ui/themes.js` — `tests/unit/ui-themes.test.js`
 
@@ -777,7 +777,7 @@ Every fspec §14.3 announcement mapped in A1–A9. Every ARIA attribute from §1
 
 ### 3.12 §16 Test infra
 
-c8 `--include=js/** --exclude=js/tests/**` gate enforced by test runner. `run.js` script fails nonzero below 100%.
+Coverage is reported by hand with c8 `--include=js/** --exclude=js/tests/**` (`CodeCoverageV2.md` §6). `run.js` fails nonzero on a test failure only; it does not enforce a coverage threshold.
 
 ### 3.13 §17 Perf gates
 

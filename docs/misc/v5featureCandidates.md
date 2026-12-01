@@ -13,7 +13,9 @@ manual pass (guide: `screen-reader-verification.md`) and the A2 review:
 - **The Quick keys announcements were not spoken.** Toggling the switch spoke only "Quick
   keys" and the new state, not the on or off string (fspec-008 §10). Cause not
   investigated: it is not known whether the app's live region update was missing or the
-  screen reader dropped it. Other live-region announcements may be affected. The on
+  screen reader dropped it. Other live-region announcements may be affected. On 2026-11-30 a conflicting
+  `role="status"` (implies polite) was removed from the assertive `#sr-live`; whether that
+  changes what is spoken has not been tested. The on
   string's wording is also to be revisited.
 - **Other speech differs from the guide.** The individual differences were not recorded.
 - **`P` is silent.** The key switches mode without an announcement; the Pen/Pencil button

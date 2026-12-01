@@ -14,7 +14,6 @@ describe('ui/srLive.js', () => {
     region.id = 'sr-live';
     region.setAttribute('aria-live', 'assertive');
     region.setAttribute('aria-atomic', 'true');
-    region.setAttribute('role', 'status');
     root.appendChild(region);
     document.body.appendChild(root);
     mount(root);
@@ -49,10 +48,12 @@ describe('ui/srLive.js', () => {
   });
 
   // UL3: Region attrs
-  it('UL3: live region has aria-live=assertive, aria-atomic=true, and role=status', () => {
-    expect(region.getAttribute('aria-live')).to.equal('assertive');
-    expect(region.getAttribute('aria-atomic')).to.equal('true');
-    expect(region.getAttribute('role')).to.equal('status');
+  it('UL3: the page\'s live region is assertive and atomic, with no role to contradict it', async () => {
+    const html = await (await fetch('/index.html')).text();
+    const live = new DOMParser().parseFromString(html, 'text/html').getElementById('sr-live');
+    expect(live.getAttribute('aria-live')).to.equal('assertive');
+    expect(live.getAttribute('aria-atomic')).to.equal('true');
+    expect(live.hasAttribute('role')).to.be.false;
   });
 
   const twoFrames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));

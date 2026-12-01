@@ -1,4 +1,5 @@
 # Test Strategy — Harder Difficulty Tiers (V3)
+**Status:** Final — implemented; see `docs/misc/test-summary-harder-tiers.md`
 **Date:** 2026-06-12
 **Author:** Uber Developer (QE Strategist stage)
 **Inputs:** rspec-003, fspec-003, aspec-harder-tiers.md

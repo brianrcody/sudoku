@@ -1,6 +1,6 @@
 # Functional Spec: Harder Difficulty Tiers
 **ID:** fspec-003-harder-tiers
-**Status:** Draft
+**Status:** Final — implemented (V3); status and drifted passages corrected 2026-11-30
 **Date:** 2026-06-12
 **Author:** Uber Developer (Functional Designer stage)
 **Based on:** rspec-003-harder-tiers; spike data in `docs/misc/v3-harder-tiers-spike.md`
@@ -41,7 +41,8 @@ but this spec defines the complete end state. Step boundaries are an aspec conce
 
 ## 2. Tier Structure and Naming
 
-**2.1** The difficulty selector offers exactly seven options, in this order:
+**2.1** The difficulty selector offers exactly seven generated tiers, in this order
+(an extra "Unrated" entry appears only while an Unrated puzzle is loaded, fspec-006):
 
 | Position | Display name | Tier ID | Status |
 |---|---|---|---|
@@ -69,7 +70,7 @@ SR announcements), the new names are used consistently.
 Migration is one-time, automatic, and invisible. No dialog, no flash of wrong names.
 
 **3.1 Statistics.** Stored statistics keyed `death-march` are re-keyed to `expert` on first
-load after the update. Historical counts (started/completed/best time, per fspec-001 §12)
+load after the update. Historical counts (attempted and won)
 appear in the Expert row. No data loss.
 
 **3.2 Current difficulty.** A persisted current difficulty of `death-march` loads as
@@ -103,7 +104,7 @@ persistence); re-running on every load must be a no-op.
 on-complete-silent). Only the name and internal ID change.
 
 **4.3** Coach is available at all seven tiers (fidelity per §7). The Coach button is never
-hidden or disabled by tier.
+hidden or disabled by tier. (Unrated is not a tier; Coach is disabled for it, fspec-006.)
 
 ---
 
@@ -258,7 +259,7 @@ tiers, including the §5.4 case (attributed to the *actual* tier played).
 
 **9.1** The difficulty selector remains a native select; new options are plain text.
 
-**9.2** §5.2 progress updates are announced via the existing polite live region, throttled
+**9.2** §5.2 progress updates are announced via the existing live region (assertive), throttled
 to at most one announcement per 10 seconds (avoid SR spam), e.g. "Still searching for a
 Nightmare puzzle."
 
@@ -302,7 +303,7 @@ the §3.4 cache discard is tolerant of missing/corrupt entries.
 
 ## 11. Out of Scope
 
-- The curated "Death March" top tier (V4): bundled library, coach disabled.
+- The curated "Death March" top tier (not in V4; see `v4featureCandidates.md`): bundled library, coach disabled.
 - Re-ranking techniques below the current Hard/Expert boundary.
 - "Apply this step for me" coach affordances (explicitly rejected, brief D4).
 - Server-side anything.

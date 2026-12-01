@@ -1,6 +1,6 @@
 # Test Strategy — Coach Mode
 **ID:** tspec-coach
-**Status:** Draft
+**Status:** Implemented (V2, extended in V3); fixture and rank details below are historical, see the 2026-11-30 note
 **Date:** 2026-05-21
 **Author:** QE Strategist
 **Loaded by:** QE Test Writer, QE Test Runner.
@@ -8,6 +8,12 @@
 > **Also load:** `docs/aspecs/aspec-coach-analyzer.md` — sealed `CoachStep` schema; branch source for analyzer.
 > **Also load:** `docs/aspecs/aspec-coach-ui.md` — reducer slice, action catalogue, cross-action obligations; branch source for `state.js` coach logic.
 > **Also load:** `docs/fspecs/fspec-002-coach.md` — user-facing behavior (button states, lifecycle, recap content, a11y).
+
+> **Note 2026-11-30:** Ranks here are V2 numbers for rank 12 and up; V3 renumbered them
+> (Simple Coloring 16, Multi-Coloring 17, XY-Chain 18, Forcing Chain 19). Fixture status in §1,
+> §2, §3.1 and §5 is superseded by `docs/misc/coach-fixture-tracker.md`, which lists only
+> `rank06` and `rank09Col` as pending. Risk R2 is resolved ("column", `ee5e5be`). The AN rows
+> were not reconciled one by one with the tests.
 
 > **Update 2026-05-28:** Added SS19 (no-op `PEN_ENTER` fires no coach block) for the `mutated` gate added to `aspec-coach-ui.md` §4.1. Reworked the recap/cross-action integration fixtures: `loadFixturePuzzle` now synthesizes `solution[target]` from `expected.digit`, and CT-R5/CT-CA1 use a dedicated `twoNakedSingles()` board. Root cause: the analyzer fixtures carry no `solution` field (risk R5), so `loadFixturePuzzle` had aliased `solution = givens`, silently turning several "correct fill" steps into digit-0 no-ops that only passed because of the pre-fix coach-block bug.
 

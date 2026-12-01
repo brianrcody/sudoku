@@ -220,14 +220,14 @@ No third-party Sudoku library is used. All algorithms are clean-room implementat
 
 ## Local Development
 
-Open `index.html` directly in a browser — `file://` works with no server required.
-
-For tests, a local server is needed because Playwright drives a real browser:
+Serve the repo root from any static file server and open `index.html` through it. Opening
+the file directly does not work: browsers block ES modules on `file://`.
 
 ```sh
-npx serve .        # or any static file server on localhost
-npm test
+php -S localhost:8080   # then open http://localhost:8080/
 ```
+
+`npm test` starts its own server on port 3001.
 
 Test output and coverage land in `coverage/`.
 

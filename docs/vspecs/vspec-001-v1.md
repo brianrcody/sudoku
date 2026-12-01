@@ -615,7 +615,7 @@ Cell background changes with `transition: background 0.08s` — quick but not in
 
 ### 10.3 Screen Reader Live Region
 
-A visually hidden `<div id="sr-live" aria-live="assertive" aria-atomic="true" role="status">` announces: digit placement, conflicts, hint usage, mode changes, theme changes, puzzle reset, win. Content is set via a double-frame pattern (clear then set) to ensure re-announcement of repeated messages.
+A visually hidden `<div id="sr-live" aria-live="assertive" aria-atomic="true">` announces: digit placement, conflicts, hint usage, mode changes, theme changes, puzzle reset, win. Content is set via a double-frame pattern (clear then set) to ensure re-announcement of repeated messages.
 
 ### 10.4 Theme Contrast Notes
 

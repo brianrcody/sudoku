@@ -50,7 +50,7 @@ All generation-architecture decisions from the follow-up §5 are fixed and not r
 |---|---|---|
 | Markup | Vanilla HTML5 | Single `index.html`. No framework, no build step. |
 | Styling | Vanilla CSS with CSS Custom Properties | All themes are CSS custom property blocks scoped to a `body.theme-*` class, per vspec §1.1. Additive extensibility without touching existing theme code. |
-| Main-thread JS | Vanilla ES2020+ modules (`<script type="module">`) | Native ESM loads correctly from `file://` for local dev in modern browsers and from static HTTP on hosting.com. No bundler required. |
+| Main-thread JS | Vanilla ES2020+ modules (`<script type="module">`) | Native ESM loads from a static HTTP server, locally and on hosting.com; browsers block it on `file://`. No bundler required. |
 | Worker JS | Vanilla ESM worker (`new Worker(url, { type: 'module' })`) | Permits importing solver/generator modules inside the worker from the same `js/` tree; single source of truth for solver code shared between main thread (hints) and worker (generation). |
 | Persistence | `document.cookie` for theme + stats (per fspec §11.3, §12.3); `localStorage` for in-progress puzzle state and pre-generated next-puzzle cache | Cookies are mandated for theme and stats. Puzzle state uses localStorage — see §10.2. |
 | Testing | Mocha + Chai running in a headless browser (Playwright) | Zero build step; Mocha's `mocha.js` and Chai's `chai.js` load as plain `<script>` tags. Playwright drives the headless browser so the solver, Worker, and DOM code all run in a real browser identical to production. c8 (native V8 coverage) collects branch coverage with no transpilation. |
@@ -252,7 +252,7 @@ sudoku/
 
 Notes:
 - `index.html` pulls in CSS files in order `themes.css → base.css → grid.css → controls.css → menu.css → stats.css`, then loads `js/main.js` as `type="module"`.
-- `js/worker/generator.worker.js` is instantiated with `new Worker('./js/worker/generator.worker.js', { type: 'module' })` from `clientGenProvider.js`. Browsers resolve the relative URL against `index.html` the same way in `file://` and HTTPS.
+- `js/worker/generator.worker.js` is instantiated with `new Worker('./js/worker/generator.worker.js', { type: 'module' })` from `clientGenProvider.js`. Browsers resolve the relative URL against `index.html`.
 - `package.json` exists **only** for development tooling (test runner). Production deployment uploads `index.html`, `css/`, `js/`. `node_modules/` and `package.json` are not deployed.
 - No bundling, no transpilation. The `js/` tree is what the browser loads verbatim.
 

@@ -181,7 +181,7 @@ export function close()                                                         
 
 ## 10. SR Live Region — `js/ui/srLive.js`
 
-A single hidden `#sr-live` region with `aria-live="assertive"` `aria-atomic="true"` `role="status"`.
+A single hidden `#sr-live` region with `aria-live="assertive"` and `aria-atomic="true"`; no `role`, because `status` implies `aria-live="polite"`.
 
 Exposes `announce(text: string) → void`.
 

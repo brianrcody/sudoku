@@ -1,6 +1,6 @@
 # Functional Spec: Coach Mode
 **ID:** fspec-002-coach
-**Status:** Draft
+**Status:** Final — implemented (V2); status and drifted passages corrected 2026-11-30
 **Date:** 2026-05-03
 **Author:** Functional Designer
 **Based on:** rspec-002-coach
@@ -83,7 +83,7 @@ No coach session begins. The Coach button remains enabled (the user can press it
 after correcting the board).
 
 **Rationale:** A silent no-op on the Coach button would be confusing — the user expects
-something to happen. A 3-second inline message matches the pattern already established by
+something to happen. A 5-second inline message resembles the pattern already established by
 the Check button's correctness feedback (fspec-001-v1 §7.2.2) and keeps the interaction
 non-intrusive. Separate messages for the two reachable states give the user actionable
 information.
@@ -189,10 +189,10 @@ long enough to read a two-line message at a comfortable pace.
 | Coaching | Coach session active (highlights drawn, user has not yet filled) | Visually distinguished — "active" treatment (Visual Designer's responsibility) |
 | Error-feedback | No-applicable-technique message showing | Visually unchanged; message appears adjacent |
 
-The Coach button is disabled in exactly one case: once the puzzle is won, Coach is
-disabled (the win state supersedes coaching — there is nothing to coach on a solved
-puzzle; see §11.3). It is never disabled based on difficulty, hint budget, or selected
-cell (R2, R3). If a coach session is already active and the user presses Coach again, the
+The Coach button is disabled in exactly three cases: before a puzzle is loaded (§3.1); once
+the puzzle is won (the win state supersedes coaching — there is nothing to coach on a solved
+puzzle; see §11.3); and for an Unrated puzzle (fspec-006). It is never disabled based on
+generated tier, hint budget, or selected cell (R2, R3). If a coach session is already active and the user presses Coach again, the
 current session resets: highlights and panels clear, and a fresh coaching analysis runs
 immediately on the current board state.
 
@@ -210,7 +210,8 @@ the session first.
 
 The Coach button is in the number pad's first column, above the Hint button (R1;
 fspec-008 §7.1). It is visible and enabled at all times during a puzzle, at all difficulty
-levels (R2). It is shown before a puzzle is loaded, but disabled until one is.
+levels (R2), except as §2.6 lists. It is shown before a puzzle is loaded, but disabled until
+one is.
 
 **Keyboard shortcut:** `C` (see fspec-001-v1.md §5.2). The shortcut is ignored only when
 focus is inside a text-entry element (text input, select, or textarea). It still fires when
@@ -238,8 +239,8 @@ connectors, auto-revealed candidate marks, and explanation panel borders and lab
 The accent color must be:
 - Visually distinct from all existing theme colors (background, grid lines, given-cell
   color, player-cell color, selection highlight, conflict highlight, hint highlight).
-- Distinct and legible across all five v1 themes: Minimalist, High Contrast, Soft Warm,
-  Ocean Blue, Forest Green.
+- Distinct and legible across all five themes: Minimalist, Coffee Shop, School,
+  Digital Terminal, Mountain.
 
 Color selection and cross-theme validation are the Visual Designer's responsibility (R27,
 R28). The Functional Designer makes no color recommendation.
@@ -266,14 +267,13 @@ When the user presses the Coach button:
    b. If the technique requires candidate visibility, auto-reveal runs (§6).
    c. The Coach button enters the Coaching state (§2.6).
    d. No cell is auto-selected; the user chooses which coached cell to focus (R10).
-3. If no technique is found (puzzle complete or inconsistent state): see §4.2.
+3. If no technique is found (board error or inconsistent state): see §4.2.
 
 ### 4.2 No Applicable Technique
 
 When the Coach button is pressed and no technique can be offered:
 
-- If the puzzle is complete: the status message "The puzzle is already solved." appears
-  adjacent to the Coach button for 5 seconds, then auto-dismisses.
+- A completed puzzle is not reachable here: Coach is disabled once won (§2.1).
 - If a non-conflicting wrong digit is detected: the status message depends on whether
   the prior coach session ended with an error recap (user followed a coach suggestion
   that turned out wrong):
@@ -354,7 +354,7 @@ simply over the placement of digits.
 Naked Single and Hidden Single (ranks 1 and 2) do not require candidate auto-reveal:
 the explanation is derivable from the placed digits in the row, column, and box.
 
-All other techniques (ranks 3–15) require candidate visibility and trigger auto-reveal if
+All other techniques (rank 3 and above) require candidate visibility and trigger auto-reveal if
 the relevant candidates are not already showing.
 
 ### 6.2 Auto-Reveal Behavior
@@ -443,10 +443,14 @@ cells relevant to the technique are always fully visible while the panel is open
 
 ## 8. Explanation Content by Technique
 
-This section defines, for each technique in the v1 ladder, which cells are highlighted,
+This section defines, for each technique in the V2 ladder, which cells are highlighted,
 what the visual explanation consists of, and the one-line supporting text pattern. Visual
 specifics (arrow routing, color application) are the Visual Designer's domain; this
 section defines the logical content.
+
+V3 added techniques and renumbered ranks 12 and up. The ranks below are current; XYZ-Wing,
+WXYZ-Wing, Finned X-Wing and Finned Swordfish (12–15), Unique Rectangle (20) and ALS-XZ (21)
+are specified in fspec-003 §6.
 
 **Terminology used here:**
 - *Target cell* — the coached cell where the user will make the move (place a digit or
@@ -736,7 +740,7 @@ can't contain [Z]."
 
 ---
 
-### 8.12 Simple Coloring (rank 12)
+### 8.12 Simple Coloring (rank 16)
 
 **Technique type:** Elimination
 
@@ -760,7 +764,7 @@ cells with D where possible.
 
 ---
 
-### 8.13 Multi-Coloring (rank 13)
+### 8.13 Multi-Coloring (rank 17)
 
 **Technique type:** Elimination
 
@@ -782,7 +786,7 @@ visual treatments. Connecting lines show inter-chain relationships.
 
 ---
 
-### 8.14 XY-Chain (rank 14)
+### 8.14 XY-Chain (rank 18)
 
 **Technique type:** Elimination
 
@@ -811,7 +815,7 @@ the board may be impractical. The panel shows:
 
 ---
 
-### 8.15 Forcing Chain (AIC) (rank 15)
+### 8.15 Forcing Chain (AIC) (rank 19)
 
 **Technique type:** Elimination
 
@@ -852,7 +856,7 @@ depends on the technique type (§8) and the correctness of the fill.
   (§9.2, error variant). The application already has the solution at fill time (conflict
   detection uses it per §11.4), so no new capability is required.
 
-**Elimination techniques (ranks 3–15) — digit fill:**
+**Elimination techniques (rank 3 and above) — digit fill:**
 
 If the user fills a coached cell with any digit while an elimination-technique coaching
 session is active, the coach session ends silently — no recap of any kind appears. Filling
@@ -943,7 +947,7 @@ The following table summarizes all coach session state transitions:
 | Current State | Event | Next State | Side Effects |
 |---|---|---|---|
 | Idle | Coach button pressed; technique found | Coaching | Highlights drawn; auto-reveal if needed |
-| Idle | Coach button pressed; no technique | Idle | 3-second error message shown |
+| Idle | Coach button pressed; no technique | Idle | 5-second error message shown |
 | Coaching | User focuses coached cell | Coaching | Explanation panel opens |
 | Coaching | User focuses non-coached cell or control | Coaching | Explanation panel closes; highlights remain |
 | Coaching | User fills coached cell (placement technique, correct digit) | Recap | Panel closes; normal recap opens; highlights clear |
@@ -1057,7 +1061,6 @@ Coach events are announced via the existing screen reader live region (fspec-001
 | Event | Announcement |
 |---|---|
 | Coach highlights drawn | "Coach: [Technique Name] identified. [N] cell(s) highlighted." |
-| No applicable technique — complete | "Coach: The puzzle is already solved." |
 | No applicable technique — error | "Coach: The board has an error. Use Check or Erase to fix it before coaching." |
 | No applicable technique — inconsistent | "Coach: The board has a contradiction. Use Erase to fix it." |
 | User focuses coached cell | "Coached cell. [Technique Name]. [Supporting text]." |
@@ -1083,7 +1086,7 @@ Your marks: [digits].").
 
 ### 12.8 Per-Technique Accessibility Notes
 
-All 15 techniques follow the same accessibility pattern (§12.3): the live region
+All techniques follow the same accessibility pattern (§12.3): the live region
 announces the technique name and supporting text when the coached cell gains focus. This
 is the same one-line text defined in §8 for each technique.
 
