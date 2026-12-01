@@ -247,3 +247,5 @@ Added by the Orchestrator after the review; the Reviewer's findings above are un
 With B1 withdrawn there are no open blockers. Sign-off is subject to the scheduled fixes
 above being made and checked.
 
+**Added 2026-12-01:** this report's verdict is superseded. The fixes were made and checked in
+`review-devmode-v2.md`, which signed off at `35c25e5` on 2026-11-27.

@@ -869,6 +869,8 @@ same check for an API replay (A42b).
 ## 9. Performance
 
 All bounds are 1 s (CLAUDE.md); expected values from the aspec are logged for trend.
+PERF-D2 and PERF-D4 miss their expected values; accepted 2026-12-01
+(`debug-instrumentation-open-items.md` §3.6).
 
 | ID | Type | Operation | Size / setup | Bound |
 |---|---|---|---|---|

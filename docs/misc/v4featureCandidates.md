@@ -169,8 +169,12 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
   `fspec-003` corrected where found to differ from shipped behavior and marked Final; `tspec-coach` and
   `tspec-harder-tiers` statuses set.
 
-Not yet decided: pre-generation cache refill (§4.4), the PERF-D2/D4 soft targets, Safari
-and Firefox checks, V4 versions of the V3 coverage and performance reports.
+- **PERF-D2/D4 soft targets.** Accepted as is 2026-12-01
+  (`debug-instrumentation-open-items.md` §3.6).
+- **Coverage and performance reports.** Done 2026-12-01: `SignOffV4.md` links the V4 reports,
+  in place of V4 versions of the V3 ones, and records Reviewer sign-off for every V4 feature.
+
+Not yet decided: pre-generation cache refill (§4.4), Safari and Firefox checks.
 
 ---
 

@@ -301,8 +301,9 @@ takes about 10 seconds by design.
   document makes a real action throw.
 - **Screen readers.** ARIA attributes and live-region text are asserted; no real screen
   reader has been run.
-- **The Reviewer did not re-run** after the fix list was implemented. Blocker B1 was
-  withdrawn by decision D-36 and the fixes are covered by tests.
+- **Reviewer re-run: resolved 2026-11-27.** The Reviewer had not re-run after the fix list was
+  implemented. `review-devmode-v2.md` checked the fixes and the withdrawal of blocker B1
+  (decision D-36) and signed off at `35c25e5`.
 
 ### 3.4 Occasional timing overrun in `PERF-NEW-*` — resolved 2026-11-21
 
@@ -333,6 +334,22 @@ ships; `session-fixtures.test.js` FX1 pins the hash. To cover something new, add
 fixture with `js/tests/tools/captureSessionFixtures.js`, which refuses to overwrite.
 Known gap in it: puzzle origins are generated and string only; there is no link-origin
 or unknown-origin puzzle.
+
+### 3.6 PERF-D2 and PERF-D4 miss their soft expectations — accepted 2026-12-01
+
+**Accepted as is for V4 (Product Director, 2026-12-01).** Both are logged for trend in the
+suite, and both measure session replay, which only developer mode uses. The hard 1 s bounds
+are unchanged and hold.
+
+| Test | Soft expectation | Recorded range | Hard bound |
+|---|---|---|---|
+| PERF-D2, replay steps 5–6 | < 150 ms | 142–201 ms | < 1 s |
+| PERF-D4, longest comparison slice | < 100 ms | 135–226 ms | < 1 s, on digit entry while comparing: at most 13.3 ms in the A1 comparison |
+
+Sources: `test-summary-hamburger-menu.md` §1 and `test-summary-hamburger-menu-a1.md` §5, which
+includes runs of D4 alone. The second found A1 not involved. Test Runners need not report these
+misses again; a hard-bound failure, or a clear rise above these ranges, is still a finding. The
+expectations in tspec §9 and the test output are kept as a trend reference.
 
 ---
 
