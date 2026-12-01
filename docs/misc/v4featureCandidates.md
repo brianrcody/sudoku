@@ -26,7 +26,7 @@ Zero server infrastructure required.
 
 ### Hamburger Menu UI Consolidation — ✅ Done (2026-11-27)
 
-> Shipped in `c077ddf` (not yet deployed; deploy waits on the cache-headers item,
+> Shipped in `c077ddf` (not yet deployed; V4 deploys no earlier than 2026-12-08,
 > `debug-instrumentation-open-items.md` §4.2). Specs: `rspec-008-hamburger-menu`,
 > `fspec-008-hamburger-menu`, `vspec-008-hamburger-menu`, `aspec-hamburger-menu`,
 > `tspec-hamburger-menu`. Reviews: `review-hamburger-menu-v1.md`, `-v2.md`. Test summary:
@@ -154,9 +154,9 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
 ### Close-Out Work (agreed 2026-11-29)
 
 - **`.htaccess` revalidation headers** (`debug-instrumentation-open-items.md` §4.2).
-  File created 2026-11-30, with `.html` and a gzip ETag fix, and checked on a local Apache.
-  **Remaining:** upload it ahead of V4, since the headers cannot fix copies browsers cached
-  before they existed; check the upload tool does not skip dotfiles; and the §4.2 host checks.
+  Done 2026-11-30: uploaded and checked on the live site. **Deploy V4 no earlier than
+  2026-12-08,** when copies cached under the old 7-day policy have expired. Keep `.htaccess`
+  in place until then and in the V4 upload; repeat the checks after deploying.
 - **Deployment docs.** Done 2026-11-30: `aspec-overview` §9 no longer cites a missing
   `deploy.txt`, and the README lists what to upload.
 - **Full suite run with a new coverage baseline.** Done 2026-11-29 with A2: 3048 passing,

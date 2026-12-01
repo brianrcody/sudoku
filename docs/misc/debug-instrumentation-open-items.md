@@ -364,7 +364,7 @@ or `GIVEN_COUNT_TARGET.medium` (currently 30–34).
 fallback below Diabolical prefer the nearest tier over the hardest candidate found
 (`pipeline.js` keeps the highest-ranked wrong-tier puzzle as `best`).
 
-### 4.2 Stale modules after a deploy
+### 4.2 Stale modules after a deploy — resolved 2026-11-30
 
 Twice during the build, Chrome ran a cached copy of one module beside fresh copies of
 others: once in the page ("does not provide an export named …") and once in the
@@ -396,7 +396,7 @@ load. If cold-load time on slow connections later matters, the fallback is a ver
 deploy directory (`/v<sha>/js/…`, with only `index.html` revalidated): every import is
 relative, so it needs only a deploy script, about half a day to a day.
 
-**Created 2026-11-30; not yet uploaded or checked on the host.** `.htaccess` at the
+**Created 2026-11-30.** `.htaccess` at the
 repository root adds `.html` to the rule, an `<IfModule mod_headers.c>` guard, and a
 `RequestHeader edit` that strips the `-gzip` suffix `mod_deflate` adds to ETags. Without
 that edit, compressed revalidation returned a `200` with the full file.
@@ -405,9 +405,19 @@ Checked on a local Apache 2.4.66: the header is sent for `/`, page JS, worker JS
 revalidation returns a `304` with and without gzip; a changed file returns a `200`; and the
 site still serves without `mod_headers`.
 
-Still to do: the host checks above, plus whether the host serves Brotli (`mod_brotli` may
-add a `-br` suffix, which is not handled) and the cache lifetime the live site sends now.
-The header cannot fix copies cached before it is in place, so upload it ahead of V4.
+**Resolution:** uploaded and checked on the live site (LiteSpeed, HTTP/2) on 2026-11-30.
+
+- All 66 live HTML, JS, and CSS files send `Cache-Control: no-cache`. Sampled files return
+  a `304` uncompressed, with gzip, and with Brotli, and a `200` for a non-matching ETag.
+- Warm loads in headless Chromium: all 88 responses were `304`, about 400 ms to the load
+  event from the test machine. A changed file being picked up is untested until V4 deploys.
+- LiteSpeed marks ETags `;gz` and `;br` and recognizes both, so the `-gzip` edit is not
+  needed on this host, and Brotli needs no extra rule.
+- JS and CSS still send the host's 7-day `Expires`; `Cache-Control` takes precedence.
+- Before the upload the live site (`f81f343`) sent `max-age=604800` for JS and CSS and
+  `max-age=3600` for HTML. The header cannot fix copies cached under that policy, so
+  **deploy V4 no earlier than 2026-12-08**, and keep `.htaccess` in place: removing it
+  restarts the wait.
 
 ### 4.3 The live-debugging driver script is not in the repository — resolved 2026-11-22
 
