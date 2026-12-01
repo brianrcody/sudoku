@@ -449,6 +449,8 @@ recorder's error capture.
 
 ### 4.4 The pre-generation cache refills only at boot
 
+**Deferred to V5 (Product Director, 2026-12-01):** `v5featureCandidates.md`.
+
 Backlog; added 2026-11-21 for a future session. `primeNext` is called once, in
 `js/main.js` step 10, for the boot tier only (aspec-game-state §boot, unchanged since v1).
 After the first New Puzzle or difficulty change, every request is a cold generation, so

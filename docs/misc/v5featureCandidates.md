@@ -23,3 +23,11 @@ manual pass (guide: `screen-reader-verification.md`) and the A2 review:
 - **Digits, Backspace and `Ctrl+Z` from the keyboard are silent.** The number pad buttons
   announce these actions.
 - **Not tried:** NVDA, JAWS, VoiceOver, TalkBack.
+
+---
+
+## Pre-Generation Cache Refill
+
+Deferred from V4 by the Product Director (2026-12-01). The cache refills only at boot, so later
+puzzles generate cold. Direction: refill the current tier's entry after each one is consumed.
+Figures and accepted limits: `debug-instrumentation-open-items.md` §4.4.
