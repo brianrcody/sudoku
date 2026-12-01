@@ -153,12 +153,12 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
 
 ### Close-Out Work (agreed 2026-11-29)
 
-- **`.htaccess` revalidation headers** (`debug-instrumentation-open-items.md` §4.2). Also
-  consider `.html`, which the recorded rule does not match. The headers cannot fix copies
-  browsers cached before they existed. Check the upload tool does not skip dotfiles, and
-  the §4.2 host checks.
-- **Deployment docs:** `aspec-overview` §9 cites a `deploy.txt` that does not exist; the
-  README exclusion list omits `js/tests` and `scripts`.
+- **`.htaccess` revalidation headers** (`debug-instrumentation-open-items.md` §4.2).
+  File created 2026-11-30, with `.html` and a gzip ETag fix, and checked on a local Apache.
+  **Remaining:** upload it ahead of V4, since the headers cannot fix copies browsers cached
+  before they existed; check the upload tool does not skip dotfiles; and the §4.2 host checks.
+- **Deployment docs.** Done 2026-11-30: `aspec-overview` §9 no longer cites a missing
+  `deploy.txt`, and the README lists what to upload.
 - **Full suite run with a new coverage baseline.** Done 2026-11-29 with A2: 3048 passing,
   0 failing, 8 pending (`coverage-hamburger-menu-a2.md`). Repeat if code changes before V4 closes.
 - **Screen reader test,** including the menu, `M`, and both dialogs, which can now take

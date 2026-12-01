@@ -1,0 +1,11 @@
+# Make browsers revalidate before reusing a cached copy, so that a deploy never
+# leaves a player running old and new modules together.
+<IfModule mod_headers.c>
+  # mod_deflate adds -gzip to ETags but does not match them when they come back,
+  # so without this, compressed files are sent in full instead of as a 304.
+  RequestHeader edit If-None-Match "-gzip\"" "\""
+
+  <FilesMatch "\.(html|js|mjs|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

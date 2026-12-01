@@ -74,6 +74,7 @@ All algorithms (logical solver, uniqueness solver, generator, rater, hint resolv
 
 ```
 sudoku/
+├── .htaccess                         # Cache revalidation headers (§9.3)
 ├── index.html                        # Single-page app entry
 ├── css/
 │   ├── base.css                      # Reset, layout, typography (default Minimalist)
@@ -253,7 +254,7 @@ sudoku/
 Notes:
 - `index.html` pulls in CSS files in order `themes.css → base.css → grid.css → controls.css → menu.css → stats.css`, then loads `js/main.js` as `type="module"`.
 - `js/worker/generator.worker.js` is instantiated with `new Worker('./js/worker/generator.worker.js', { type: 'module' })` from `clientGenProvider.js`. Browsers resolve the relative URL against `index.html`.
-- `package.json` exists **only** for development tooling (test runner). Production deployment uploads `index.html`, `css/`, `js/`. `node_modules/` and `package.json` are not deployed.
+- `package.json` exists **only** for development tooling (test runner). Production deployment uploads `.htaccess`, `index.html`, `css/`, `js/` (excluding `js/tests/`). `node_modules/` and `package.json` are not deployed.
 - No bundling, no transpilation. The `js/` tree is what the browser loads verbatim.
 
 ---
@@ -430,14 +431,13 @@ c8 with `--include=js/**` and `--exclude=js/tests/**`. Target: **100% branch cov
 ### 9.1 What gets deployed
 
 ```
+.htaccess
 index.html
 css/
 js/           (excluding js/tests/)
 ```
 
-Not deployed: `node_modules/`, `package.json`, `test-runner/`, `js/tests/`, `docs/`, `coverage/`, `.git/`.
-
-A `deploy.txt` manifest at the repo root enumerates what to upload.
+Not deployed: everything else, including `node_modules/`, `package.json`, `test-runner/`, `scripts/`, `docs/`, `coverage/`, `.git/`.
 
 ### 9.2 Local preview
 
@@ -453,7 +453,9 @@ Both modes must behave identically; validated during acceptance.
 
 ### 9.3 Upload to hosting.com
 
-SFTP to hosting.com document root (`public_html/` or `httpdocs/`). Upload files listed in `deploy.txt`, preserving directory structure. Verify in a private browsing window after upload.
+SFTP to hosting.com document root (`public_html/` or `httpdocs/`). Upload the files in §9.1, preserving directory structure: `.htaccess` first, then `css/` and `js/`, and `index.html` last. Verify in a private browsing window and in a browser profile that last loaded the previous version.
+
+`.htaccess` sends `Cache-Control: no-cache` for `.html`, `.js`, `.mjs`, and `.css`, so browsers revalidate before reusing a cached copy. It also strips the `-gzip` suffix `mod_deflate` adds to ETags, so compressed files can return a `304`. Merge it with any existing file on the host. It does nothing without `mod_headers`, so check the response headers after upload. Copies cached before it was in place are not affected until they expire. Background and host checks: `docs/misc/debug-instrumentation-open-items.md` §4.2.
 
 A helper script `scripts/deploy.sh` using `lftp` or `rsync` over SFTP can be added post-v1.
 

@@ -379,8 +379,9 @@ on the host, and whether a cache-busting query on the module entry points is wan
 direction: revalidation headers, a server-configuration change with no application code.
 A cache-busting query on `js/main.js` would not work: relative imports and the worker
 URL (`config.js`, built from `import.meta.url`) resolve without it, so other modules
-could still be served stale. The intended configuration, kept in the repository as an
-`.htaccess` beside `index.html` unless the host has a panel setting instead:
+could still be served stale. The intended configuration (extended on 2026-11-30, below),
+kept in the repository as an `.htaccess` beside `index.html` unless the host has a panel
+setting instead:
 
 ```apache
 <FilesMatch "\.(js|mjs|css)$">
@@ -394,6 +395,19 @@ enabled; `.js` responses carry `ETag` or `Last-Modified`, so a revalidation retu
 load. If cold-load time on slow connections later matters, the fallback is a versioned
 deploy directory (`/v<sha>/js/…`, with only `index.html` revalidated): every import is
 relative, so it needs only a deploy script, about half a day to a day.
+
+**Created 2026-11-30; not yet uploaded or checked on the host.** `.htaccess` at the
+repository root adds `.html` to the rule, an `<IfModule mod_headers.c>` guard, and a
+`RequestHeader edit` that strips the `-gzip` suffix `mod_deflate` adds to ETags. Without
+that edit, compressed revalidation returned a `200` with the full file.
+
+Checked on a local Apache 2.4.66: the header is sent for `/`, page JS, worker JS, and CSS;
+revalidation returns a `304` with and without gzip; a changed file returns a `200`; and the
+site still serves without `mod_headers`.
+
+Still to do: the host checks above, plus whether the host serves Brotli (`mod_brotli` may
+add a `-br` suffix, which is not handled) and the cache lifetime the live site sends now.
+The header cannot fix copies cached before it is in place, so upload it ahead of V4.
 
 ### 4.3 The live-debugging driver script is not in the repository — resolved 2026-11-22
 

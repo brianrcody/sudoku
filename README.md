@@ -244,8 +244,11 @@ Exit criteria: 100% branch coverage, all tests passing.
 
 ## Deployment
 
-Static files only. Upload the project root (excluding `node_modules`, `coverage`,
-`docs`, `test-runner`) to the hosting provider via SFTP/FTP. Share links resolve against
+Static files only. Upload `.htaccess`, `css/`, `js/` (excluding `js/tests`), and then
+`index.html` to the hosting provider via SFTP/FTP. Merge `.htaccess` with any file already
+there, and check that the client does not skip dotfiles. It makes browsers revalidate HTML,
+JS, and CSS before reusing cached copies, on Apache-compatible hosts that allow overrides
+and have `mod_headers` enabled. Share links resolve against
 wherever `index.html` is served, so hosting under a sub-path needs no configuration.
 Developer-mode files ship with the site but are only fetched by a browser that has
 turned the mode on.
