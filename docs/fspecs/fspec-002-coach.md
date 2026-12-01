@@ -216,7 +216,8 @@ levels (R2). It is shown before a puzzle is loaded, but disabled until one is.
 focus is inside a text-entry element (text input, select, or textarea). It still fires when
 a non-text-entry element such as a button is focused — this is intentional, so a player can
 press `C` immediately after clicking another control. It triggers the identical logic as
-clicking the Coach button. `C` held with Ctrl, Cmd or Alt is ignored (fspec-001 §5.2).
+clicking the Coach button. `C` held with Ctrl, Cmd or Alt is ignored (fspec-001 §5.2), as
+is `C` while the menu's Quick keys setting is off (fspec-008 §5.7).
 
 ### 3.2 Coach Button States
 

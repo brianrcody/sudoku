@@ -672,7 +672,7 @@ describe('integration: puzzle sharing', function () {
         const menu = $(iframe, '#app-menu').getBoundingClientRect();
         expect(menu.left, `menu left at ${width}`).to.be.at.least(0);
         expect(menu.right, `menu right at ${width}`).to.be.at.most(width);
-        const handHidden = win.getComputedStyle($(iframe, '.mi-hand-section')).display === 'none';
+        const handHidden = win.getComputedStyle($(iframe, '#mi-hand')).display === 'none';
         expect(handHidden, `Left-handed hidden at ${width}`).to.equal(width <= 720);
       }
     });

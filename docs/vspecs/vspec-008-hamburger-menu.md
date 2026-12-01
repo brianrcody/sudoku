@@ -1,7 +1,7 @@
 # Visual Design Spec: Hamburger Menu and Control Consolidation
 **ID:** vspec-008-hamburger-menu
-**Status:** Final
-**Date:** 2026-11-27
+**Status:** Final; amendment A2 (2026-11-29) implemented without a mockup; Product Director UX sign-off 2026-11-30
+**Date:** 2026-11-27 (amended 2026-11-29)
 **Author:** Visual Designer
 **Based on:** fspec-008-hamburger-menu, rspec-008-hamburger-menu
 **Approved mockup:** `docs/mockups/hamburger-menu-v3.html` (Product Director, 2026-11-27,
@@ -200,9 +200,14 @@ For per-theme values see §9.1.
         <span class="mi-label">Minimalist</span>
         <span class="mi-swatch" aria-hidden="true" style="background: …"></span></div>
     </div>
-    <div class="mi-hand-section" role="group" aria-labelledby="mh-settings">
+    <div class="mi-switches" role="group" aria-labelledby="mh-settings"> <!-- (A2) was .mi-hand-section -->
       <div class="mi" role="menuitemcheckbox" tabindex="-1" aria-checked="…" id="mi-hand">
         <span class="mi-label">Left-handed</span>
+        <span class="mi-switch-track" aria-hidden="true"><span class="mi-switch-thumb"></span></span>
+      </div>
+      <!-- (A2) -->
+      <div class="mi" role="menuitemcheckbox" tabindex="-1" aria-checked="…" id="mi-letters">
+        <span class="mi-label">Quick keys</span>
         <span class="mi-switch-track" aria-hidden="true"><span class="mi-switch-thumb"></span></span>
       </div>
     </div>
@@ -281,9 +286,9 @@ The swatches are the same in every active theme:
 | Digital Terminal | `linear-gradient(135deg, #0d0d0d 55%, #39ff14 55%)` |
 | Mountain | `linear-gradient(135deg, #1a3a52 55%, #d4e8f5 55%)` |
 
-### 4.6 Left-handed switch graphic [v3]
+### 4.6 Switch graphic [v3]
 
-This is vspec-004 §2.2's track and thumb, drawn on the menu surface. It has no per-theme
+Used by Left-handed and Quick keys (A2). This is vspec-004 §2.2's track and thumb, drawn on the menu surface. It has no per-theme
 header overrides.
 
 | Element | Rule |
@@ -624,7 +629,7 @@ No per-theme rules. The existing `.btn` and `.modal` theme rules apply.
 | Header | Unchanged mobile padding (`12px 16px`); menu button at the right |
 | Menu panel | `width: min(300px, calc(100vw - 24px)); right: -4px` [v3] |
 | Menu items | `min-height: 44px` (touch target) [v3] |
-| Left-handed item | `.mi-hand-section { display: none; }`, which hides the item and its "Settings" group (R6) [v3] |
+| Left-handed item | `#mi-hand { display: none; }` (R6). Quick keys, and so the "Settings" group, stay visible (R17) (A2) |
 | Cluster | Unchanged; fits at 390px |
 | Number pad | `.right-col` `width: 100%; max-width: 414px`. The tool columns widen evenly; gutter, divider and row gaps unchanged |
 | Statistics dialog | `.modal` `width: 90%`, `max-width: 340px` (unchanged) |
@@ -726,7 +731,7 @@ No change.
 | vspec-004 §1 Header Arrangement | `.header-controls` with switch and theme control | Removed; menu button only |
 | vspec-004 §2 Handedness Switch | Header `role="switch"` button | Menu item with the same track and thumb graphic (§4.6); header overrides §2.4 dropped |
 | vspec-004 §3 Layout Swap | `flex-direction: row-reverse` | `grid-column` swap (§2.2) |
-| vspec-004 §4 Responsive | Switch `display: none` at ≤720px | `.mi-hand-section` `display: none` at ≤720px (§10) |
+| vspec-004 §4 Responsive | Switch `display: none` at ≤720px | `#mi-hand` `display: none` at ≤720px (§10, A2) |
 | vspec-004 §5 Theme Selector Focus Fix | Coffee/Mountain theme-select outline | Removed with the selector; same tones now on the menu button (§9.1) |
 | vspec-006 §2 Share Button | Full-width third row of the action row | "Share puzzle" menu item with "Copy link" hint (§4.4) |
 | vspec-006 §6 Responsive and Handedness | Share in the control panel | Share in the menu at every width |

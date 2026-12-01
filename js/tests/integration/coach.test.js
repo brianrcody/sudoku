@@ -1328,6 +1328,37 @@ describe('integration/coach: keyboard shortcut', () => {
       expect(e.defaultPrevented, mod).to.be.false;
     }
   }).timeout(18000);
+
+  it('CT-KB4: C does nothing while quick keys are off; the button still works', async () => {
+    const gameState = gs(iframe);
+    const { rank01 } = await import('/js/tests/fixtures/puzzles/coach/index.js');
+    loadFixturePuzzle(gameState, rank01);
+    await wait(100);
+    const { KeyboardEvent } = iframe.contentWindow;
+    const press = async key => {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      doc(iframe).dispatchEvent(e);
+      await wait(50);
+      return e;
+    };
+    const toggle = () => doc(iframe).getElementById('mi-letters').click();
+
+    toggle();
+    for (const key of ['c', 'C']) {
+      const e = await press(key);
+      expect(gameState.getState().coachSession, key).to.equal(null);
+      expect(e.defaultPrevented, key).to.be.false;
+    }
+    coachBtn(iframe).click();
+    await wait(50);
+    expect(gameState.getState().coachSession, 'button').to.not.equal(null);
+
+    gameState.dispatch({ type: 'COACH_END', reason: 'session-reset' });
+    toggle();
+    const e = await press('c');
+    expect(gameState.getState().coachSession, 'on again').to.not.equal(null);
+    expect(e.defaultPrevented, 'on again').to.be.true;
+  }).timeout(18000);
 });
 
 // ---------------------------------------------------------------------------

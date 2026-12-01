@@ -681,7 +681,8 @@ function _wireButton() {
     const tag = document.activeElement?.tagName ?? '';
     if ((e.key === 'c' || e.key === 'C') &&
         !e.ctrlKey && !e.metaKey && !e.altKey &&
-        !['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) {
+        !['INPUT', 'SELECT', 'TEXTAREA'].includes(tag) &&
+        letterShortcutsOn()) {   // aspec-hamburger-menu.md §4.13
       e.preventDefault();
       _onCoachPressed();
     }

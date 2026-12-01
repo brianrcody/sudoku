@@ -11,6 +11,7 @@
  */
 
 import { announce } from './srLive.js';
+import { letterShortcutsOn } from './letterShortcuts.js';
 import { analyze } from '../coach/analyzer.js';
 import { deriveCoachedCells } from '../game/state.js';
 import { rowOf, colOf } from '../util/grid.js';
@@ -81,7 +82,8 @@ function _wireButton() {
     const tag = document.activeElement?.tagName ?? '';
     if ((e.key === 'c' || e.key === 'C') &&
         !e.ctrlKey && !e.metaKey && !e.altKey &&
-        !['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) {
+        !['INPUT', 'SELECT', 'TEXTAREA'].includes(tag) &&
+        letterShortcutsOn()) {
       e.preventDefault();
       _onCoachPressed();
     }

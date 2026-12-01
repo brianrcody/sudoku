@@ -16,6 +16,7 @@ const UI_MODULES = [
   '/js/ui/srLive.js',
   '/js/ui/themes.js',
   '/js/ui/handedness.js',
+  '/js/ui/letterShortcuts.js',
   '/js/ui/keyboard.js',
   '/js/ui/notice.js',
   '/js/ui/share.js',

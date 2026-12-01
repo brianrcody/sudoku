@@ -4,9 +4,9 @@
  * Owns `#menu-button` and the contents of `#app-menu`: open/close, roving
  * focus, type-ahead, the global `M` shortcut, game-shortcut suppression, item
  * state (`aria-checked`, `aria-disabled`) and the narrow-viewport rule for
- * Left-handed. Statistics, sharing, resetting, themes, handedness and whether a
- * dialog is open arrive as injected hooks, so this module imports no other UI
- * module.
+ * Left-handed. Statistics, sharing, resetting, themes, handedness, quick
+ * keys and whether a dialog is open arrive as injected hooks, so this
+ * module imports no other UI module.
  */
 
 /** The narrow breakpoint; the same query the CSS uses to hide Left-handed. */
@@ -15,7 +15,7 @@ export const NARROW_QUERY = '(max-width: 720px)';
 const RELEVANT_KEYS = new Set(['puzzle', 'won']);
 const FORM_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
 
-let _root, _button, _menu, _items, _handItem, _themeItems;
+let _root, _button, _menu, _items, _handItem, _lettersItem, _themeItems;
 let _statsItem, _shareItem, _resetItem;
 let _hooks, _media, _gameState;
 let _opened = false;
@@ -38,6 +38,8 @@ let _current = null;
  *   Theme choices in menu order; `current()` returns the applied value; `apply(value)`
  *   applies, saves and announces it.
  * @param {{ isLeft: function(): boolean, toggle: function(): void }} hooks.hand
+ * @param {{ isOn: function(): boolean, toggle: function(): void }} hooks.letterShortcuts -
+ *   The Quick keys setting; `M` does nothing while `isOn()` is false.
  * @param {function(): (HTMLElement|null)} hooks.nextFocus - The Tab stop after the
  *   menu button (the Difficulty selector).
  * @param {function(): boolean} hooks.modalOpen - Whether a modal dialog is open; the
@@ -150,6 +152,14 @@ function _item(role, attrs, label) {
   return item;
 }
 
+function _switchItem(id, label) {
+  const item = _item('menuitemcheckbox', { id, 'aria-checked': 'false' }, label);
+  const track = _el('span', { class: 'mi-switch-track', 'aria-hidden': 'true' });
+  track.appendChild(_el('span', { class: 'mi-switch-thumb' }));
+  item.appendChild(track);
+  return item;
+}
+
 function _render() {
   _menu.replaceChildren();
 
@@ -184,16 +194,14 @@ function _render() {
   themeGroup.append(..._themeItems);
   settings.appendChild(themeGroup);
 
-  const handSection = _el('div', { class: 'mi-hand-section', role: 'group', 'aria-labelledby': 'mh-settings' });
-  _handItem = _item('menuitemcheckbox', { id: 'mi-hand', 'aria-checked': 'false' }, 'Left-handed');
-  const track = _el('span', { class: 'mi-switch-track', 'aria-hidden': 'true' });
-  track.appendChild(_el('span', { class: 'mi-switch-thumb' }));
-  _handItem.appendChild(track);
-  handSection.appendChild(_handItem);
-  settings.appendChild(handSection);
+  const switches = _el('div', { class: 'mi-switches', role: 'group', 'aria-labelledby': 'mh-settings' });
+  _handItem = _switchItem('mi-hand', 'Left-handed');
+  _lettersItem = _switchItem('mi-letters', 'Quick keys');
+  switches.append(_handItem, _lettersItem);
+  settings.appendChild(switches);
 
   _menu.append(game, settings);
-  _items = [_statsItem, _shareItem, _resetItem, ..._themeItems, _handItem];
+  _items = [_statsItem, _shareItem, _resetItem, ..._themeItems, _handItem, _lettersItem];
 }
 
 // ── Open, focus, visibility ───────────────────────────────────────────────
@@ -317,6 +325,7 @@ function _onShortcut(e) {
   if (e.key !== 'm' && e.key !== 'M') return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (FORM_TAGS.has(e.target.tagName) || _hooks.modalOpen()) return;
+  if (!_hooks.letterShortcuts.isOn()) return;
   e.preventDefault();
   _open('first');
 }
@@ -350,6 +359,9 @@ function _activate(item) {
   } else if (item === _handItem) {
     _hooks.hand.toggle();
     _syncChecked();
+  } else if (item === _lettersItem) {
+    _hooks.letterShortcuts.toggle();
+    _syncChecked();
   } else {
     const value = item.dataset.theme;
     if (value === _hooks.themes.current()) return;
@@ -358,12 +370,18 @@ function _activate(item) {
   }
 }
 
+/** Syncs `aria-checked` on every choice, and the shortcut the button advertises. */
 function _syncChecked() {
   const current = _hooks.themes.current();
   for (const item of _themeItems) {
     item.setAttribute('aria-checked', String(item.dataset.theme === current));
   }
   _handItem.setAttribute('aria-checked', String(_hooks.hand.isLeft()));
+
+  const lettersOn = _hooks.letterShortcuts.isOn();
+  _lettersItem.setAttribute('aria-checked', String(lettersOn));
+  if (lettersOn) _button.setAttribute('aria-keyshortcuts', 'M');
+  else _button.removeAttribute('aria-keyshortcuts');
 }
 
 function _syncDisabled(state) {

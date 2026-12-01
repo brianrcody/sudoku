@@ -1,6 +1,6 @@
 # Test Strategy — Hamburger Menu and Control Consolidation (V4)
-**Date:** 2026-11-27 (amended 2026-11-28)
-**Status:** Implemented (c077ddf); amendment A1 (2026-11-28) draft for Orchestrator review
+**Date:** 2026-11-27 (amended 2026-11-28, 2026-11-29)
+**Status:** Implemented (c077ddf); amendment A1 (2026-11-28) implemented (0090c48); amendment A2 (2026-11-29) implemented
 **Author:** QE Strategist
 **Inputs:** `aspec-hamburger-menu.md` (primary; O1–O4 accepted, §7.7 in scope),
 `fspec-008-hamburger-menu.md`, `vspec-008-hamburger-menu.md`
@@ -11,6 +11,12 @@
 > trusted-input checks HMT1–HMT10 (§3.4). Edited: MN60, HMI5. Coverage map: §4.1, §4.6,
 > §4.10, §4.11, plus the §9.2 traceability and guard-deletion tables in §4.12–§4.13. Risks:
 > §5 items 10–17.
+
+> **Amendment A2 2026-11-29: Quick keys setting** (aspec §4.13, fspec-008 §5.7). Marked
+> **(A2)**. New: MN138–MN145, ULS1–ULS7 (§2.13), UK25–UK26, CT-KB4, HMI35–HMI37, HMT11–HMT16,
+> coverage and guard deletions in §4.14. Edited for the added last item (R16, R17): MN1, MN3,
+> MN4, MN8, MN14, MN15, MN30–MN34, MN37, MN110, MN113, MN114, MN134, HMI3, HMI4, HMI18, HMI25,
+> HMS1, HMS2, SYS7, SYS8, SYS10, SHR35. Target: 100% of new and changed branches.
 
 ---
 
@@ -52,8 +58,8 @@ on the focused element of the app frame, as A39/SHR tests do.
 
 **Viewport rule.** Unless a test is about the narrow layout, every integration and system
 test in this file uses a **1100×900** frame. At ≤720px the Left-handed item is hidden in
-CSS *and* skipped by `menu.js` (`NARROW_QUERY`), so ArrowUp/End land on Mountain, not
-Left-handed; a small or 1px frame silently changes what these tests exercise. Narrow tests
+CSS *and* skipped by `menu.js` (`NARROW_QUERY`), so ArrowUp from the last item lands on
+Mountain, not Left-handed (A2); a small or 1px frame silently changes what these tests exercise. Narrow tests
 state their size explicitly (400×800, 720×800, 320×640).
 
 ### 1.1 New test files and prefixes
@@ -62,6 +68,7 @@ state their size explicitly (400×800, 720×800, 320×640).
 |---|---|---|
 | `js/tests/unit/ui-menu.test.js` (new) | `MN` | Unit |
 | `js/tests/unit/ui-requestFocus.test.js` (new) | `RQF` | Unit |
+| `js/tests/unit/ui-letterShortcuts.test.js` (new, A2) | `ULS` | Unit |
 | `js/tests/integration/menu.test.js` (new) | `HMI` | Integration |
 | `js/tests/integration/system.test.js` (extend) | `HMS` | System |
 | Test Runner scratch script, not in the repo (A1, §3.4) | `HMT` | Trusted input |
@@ -90,9 +97,11 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
   { configurable: true, get: () => x })`, deleted in `afterEach`. Used only where a branch
   is otherwise unreachable (MN105, MN106).
 - **(A1) `makeMenuRig`** also provides `modal = { open: false }`, read by
-  `hooks.modalOpen`, and `aria-keyshortcuts="M"` on the button markup (both already added by
-  the Implementor). Tests that need an `<input>` or `<textarea>` append their own and remove
+  `hooks.modalOpen` (added by the Implementor). A1 also put `aria-keyshortcuts="M"` on the
+  button markup; A2 removed it, as in `index.html`. Tests that need an `<input>` or `<textarea>` append their own and remove
   it through `cleanups`.
+- **(A2) `makeMenuRig`** also provides `letters` (`hooks.letterShortcuts`): settable, default on,
+  with a `toggle` call count.
 - **(A1) Dispatch target.** M events go to the focused element, or `document.body` when
   nothing is focused: `key(document.activeElement, 'm')`. Never dispatch on `document`
   (the form guard reads `e.target`).
@@ -114,14 +123,14 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 
 | ID | Name | Arrange | Expected |
 |---|---|---|---|
-| MN1 | renders the nine items in order with ids and roles | mount | `#app-menu .mi` = `mi-stats`, `mi-share`, `mi-reset`, `mi-theme-minimalist`, `-coffee`, `-school`, `-terminal`, `-mountain`, `mi-hand`; roles `menuitem`×3, `menuitemradio`×5, `menuitemcheckbox`; every item `class="mi"`, `tabindex="-1"` |
+| MN1 | (A2) renders the ten items in order with ids and roles | mount | `#app-menu .mi` = `mi-stats`, `mi-share`, `mi-reset`, `mi-theme-minimalist`, `-coffee`, `-school`, `-terminal`, `-mountain`, `mi-hand`, `mi-letters`; roles `menuitem`×3, `menuitemradio`×5, `menuitemcheckbox`×2; every item `class="mi"`, `tabindex="-1"` |
 | MN2 | Game items carry the specified names and popups | mount | `#mi-stats`: `aria-label="Statistics"`, `aria-haspopup="dialog"`, `.mi-label` "Statistics…". `#mi-share`: `aria-label="Share puzzle link"`, no `aria-haspopup`, label "Share puzzle", `.mi-hint` "Copy link" with `aria-hidden="true"`. `#mi-reset`: `aria-label="Reset puzzle"`, `aria-haspopup="dialog"`, label "Reset puzzle…" |
-| MN3 | theme items are named by their label text | mount | each theme item: no `aria-label`; `.mi-label` text = `THEME_OPTIONS[i].label`; `data-theme` = value; `.mi-radio` and `.mi-swatch` `aria-hidden="true"`. `#mi-hand`: label "Left-handed", `.mi-switch-track` `aria-hidden="true"` |
-| MN4 | sections are groups labelled by their headings, headings hidden | mount | Game group `role=group`, `aria-labelledby="mh-game"`; theme group `aria-labelledby="mh-settings mh-theme"`; `.mi-hand-section` `role=group`, `aria-labelledby="mh-settings"`; `#mh-game`/`#mh-settings`/`#mh-theme` text "Game"/"Settings"/"Theme", each `aria-hidden="true"`; section wrappers `role="none"`; resolved names "Game", "Settings Theme", "Settings" |
+| MN3 | (A2) theme items are named by their label text | mount | each theme item: no `aria-label`; `.mi-label` text = `THEME_OPTIONS[i].label`; `data-theme` = value; `.mi-radio` and `.mi-swatch` `aria-hidden="true"`. `#mi-hand` and `#mi-letters`: labels "Left-handed" and "Quick keys", `.mi-switch-track` `aria-hidden="true"` |
+| MN4 | (A2) sections are groups labelled by their headings, headings hidden | mount | Game group `role=group`, `aria-labelledby="mh-game"`; theme group `aria-labelledby="mh-settings mh-theme"`; `.mi-switches` (holding `#mi-hand` and `#mi-letters`) `role=group`, `aria-labelledby="mh-settings"`; `#mh-game`/`#mh-settings`/`#mh-theme` text "Game"/"Settings"/"Theme", each `aria-hidden="true"`; section wrappers `role="none"`; resolved names "Game", "Settings Theme", "Settings" |
 | MN5 | labels are inserted as text, never HTML | `themes.options = [{ value: 'x', label: '<b>X</b>' }]` | `#mi-theme-x .mi-label` has no element children; `textContent === '<b>X</b>'` |
 | MN6 | mounts closed | mount | `#app-menu` `hidden`; button `aria-expanded="false"`, `aria-haspopup="menu"`, `aria-controls="app-menu"`; `isOpen() === false` |
 | MN7 | NARROW_QUERY is the CSS breakpoint | — | `NARROW_QUERY === '(max-width: 720px)'` |
-| MN8 | without an injected media query, mount uses matchMedia(NARROW_QUERY) | stub `window.matchMedia` to record its argument and return a fake media; omit `hooks.media`; restore after | called once with `NARROW_QUERY`; ArrowUp-open lands on the item the fake's `matches` implies |
+| MN8 | without an injected media query, mount uses matchMedia(NARROW_QUERY) | stub `window.matchMedia` to record its argument and return a fake media; omit `hooks.media`; restore after | called once with `NARROW_QUERY`; (A2) ArrowUp-open then `ArrowUp` lands on the item the fake's `matches` implies (Mountain) |
 | MN9 | isOpen tracks the open state | open, close | `false → true → false` |
 
 #### B. Menu button (fspec §4.1–4.3; aspec §4.6)
@@ -132,8 +141,8 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 | MN11 | Enter on the closed button opens on the first item and prevents the default | `key(button,'Enter')` | open; focus `#mi-stats`; `defaultPrevented` (the mechanism that keeps keyboard-open from synthesizing a deselecting click) |
 | MN12 | Space on the closed button opens on the first item | `' '` | as MN11 |
 | MN13 | ArrowDown on the closed button opens on the first item | `ArrowDown` | open; `#mi-stats`; prevented |
-| MN14 | ArrowUp on the closed button opens on the last item (wide) | `narrow:false`; `ArrowUp` | focus `#mi-hand`; prevented |
-| MN15 | ArrowUp on the closed button opens on Mountain (narrow) | `narrow:true`; `ArrowUp` | focus `#mi-theme-mountain` |
+| MN14 | (A2) ArrowUp on the closed button opens on the last item (wide) | `narrow:false`; `ArrowUp` | focus `#mi-letters`; prevented |
+| MN15 | (A2) ArrowUp on the closed button opens on Quick keys (narrow) | `narrow:true`; `ArrowUp` | focus `#mi-letters` |
 | MN16 | other keys on the closed button bubble untouched | for `'5'`, `'p'`, `'c'`, `Escape`, `Backspace` | not prevented; menu closed; `docKeySpy` document count +1 each |
 | MN17 | clicking the button while open closes with focus on the button | open; click button | closed; `aria-expanded="false"`; focus button |
 | MN18 | Enter and Space on the button while open close it | open; focus button; `Enter` (then reopen, `' '`) | closed; focus button; prevented |
@@ -153,14 +162,14 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 
 | ID | Name | Arrange | Expected |
 |---|---|---|---|
-| MN30 | ArrowDown walks every item with exactly one tab stop | open; `ArrowDown` ×8 | focus visits items 2–9 in order; after each step exactly one item has `tabindex="0"` and it is `document.activeElement`; prevented |
-| MN31 | ArrowDown wraps from the last item to the first | focus `#mi-hand`; `ArrowDown` | `#mi-stats` |
-| MN32 | ArrowUp moves back and wraps from the first item to the last | focus `#mi-reset`; `ArrowUp` → `#mi-share`; from `#mi-stats` `ArrowUp` | `#mi-share`; then `#mi-hand` |
-| MN33 | Home and End go to the first and last visible items (wide) | focus a theme item; `End`, then `Home` | `#mi-hand`; `#mi-stats`; both prevented |
-| MN34 | narrow: Left-handed is skipped by every navigation key | `narrow:true`; `End` → Mountain; `ArrowDown` from Mountain → Statistics; `ArrowUp` from Statistics → Mountain | as stated; `#mi-hand` never focused |
+| MN30 | (A2) ArrowDown walks every item with exactly one tab stop | open; `ArrowDown` ×9 | focus visits items 2–10 in order; after each step exactly one item has `tabindex="0"` and it is `document.activeElement`; prevented |
+| MN31 | (A2) ArrowDown wraps from the last item to the first | focus `#mi-letters`; `ArrowDown` | `#mi-stats` |
+| MN32 | (A2) ArrowUp moves back and wraps from the first item to the last | focus `#mi-reset`; `ArrowUp` → `#mi-share`; from `#mi-stats` `ArrowUp` | `#mi-share`; then `#mi-letters` |
+| MN33 | (A2) Home and End go to the first and last visible items (wide) | focus a theme item; `End`, then `Home` | `#mi-letters`; `#mi-stats`; both prevented |
+| MN34 | (A2) narrow: Left-handed is skipped by every navigation key | `narrow:true`; `End` → Quick keys; `ArrowDown` from Quick keys → Statistics; `ArrowUp` from Statistics → Quick keys; `ArrowUp` → Mountain; `ArrowDown` → Quick keys | as stated; `#mi-hand` never focused |
 | MN35 | disabled items are not skipped | `puzzle:null`; open; `ArrowDown` ×2 | `#mi-share`, then `#mi-reset` |
 | MN36 | ArrowLeft and ArrowRight do nothing but prevent | focus `#mi-share`; each | focus unchanged; open; prevented |
-| MN37 | focus moved programmatically before the first move still roves correctly | open; `_current` is Statistics; `ArrowUp` | `#mi-hand`; Statistics back to `-1` (covers `_focusItem` with a previous `_current`) |
+| MN37 | (A2) focus moved programmatically before the first move still roves correctly | open; `_current` is Statistics; `ArrowUp` | `#mi-letters`; Statistics back to `-1` (covers `_focusItem` with a previous `_current`) |
 
 #### E. Type-ahead (fspec §4.4, §9.1; aspec §4.7)
 
@@ -250,11 +259,11 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 
 | ID | Name | Arrange | Expected |
 |---|---|---|---|
-| MN110 | narrowing while Left-handed has focus moves focus to Mountain | `narrow:false`; open; `End`; `media.flip(true)` | focus Mountain, `tabindex="0"`; `#mi-hand` `-1`; open; `#sr-live` (if mounted) unchanged |
+| MN110 | (A2) narrowing while Left-handed has focus moves focus to Quick keys | `narrow:false`; open; `End`, `ArrowUp`; `media.flip(true)` | focus Quick keys, `tabindex="0"`; `#mi-hand` `-1`; open; `#sr-live` (if mounted) unchanged |
 | MN111 | narrowing with focus on another item leaves it | focus School; `flip(true)` | focus School |
 | MN112 | narrowing while closed does nothing | closed; `flip(true)` | focus unchanged; closed |
-| MN113 | a widening change does not move focus | `narrow:false`; open; `End`; `flip(false)` | focus `#mi-hand` |
-| MN114 | after widening, Left-handed is reachable again | `narrow:true`; open; `flip(false)`; `End` | `#mi-hand` |
+| MN113 | (A2) a widening change does not move focus | `narrow:false`; open; `End`, `ArrowUp`; `flip(false)` | focus `#mi-hand` |
+| MN114 | (A2) after widening, Left-handed is reachable again | `narrow:true`; open; `flip(false)`; `End`, `ArrowUp` | `#mi-hand` |
 | MN115 | native focus on an item (touch/pen tap) syncs roving state (review v1 B1) | open; `#mi-theme-school.focus()` directly (no `_focusItem`); `ArrowDown` | focus is the item after School; exactly one item has `tabindex="0"` and it is the focused item |
 | MN116 | `mousedown` on a non-item part of the menu (heading, padding) keeps focus on the current item (review v1 obs. 1) | open; dispatch `mousedown` on a section heading | event `defaultPrevented`; `mousedown` on an item is not prevented |
 
@@ -279,10 +288,23 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 | MN131 | holding m opens the menu and stays on Statistics | `m` on `body`, then `{m, repeat}` ×5 on the focused element | open; focus `#mi-stats` |
 | MN132 | m on a focused item is type-ahead only | open; `docKeySpy`; `m`, then `M` | Minimalist, then Mountain (not back to Statistics); open; spy document/window 0; both prevented |
 | MN133 | an auto-repeated letter in the menu is consumed but does not move focus | open; `{m, repeat}`, `{s, repeat}`, `{x, repeat}` on Statistics. Control: `m` | focus unchanged and prevented ×3, open; control moves to Minimalist |
-| MN134 | arrows and End still repeat | open; `{ArrowDown, repeat}` ×2, `{End, repeat}` | Share → Reset; then `#mi-hand` |
+| MN134 | (A2) arrows and End still repeat | open; `{ArrowDown, repeat}` ×2, `{End, repeat}` | Share → Reset; then `#mi-letters` |
 | MN135 | m with the menu open and focus on body goes to the first item | open; focus School; `item.blur()`; `m` on `body` | open throughout; focus `#mi-stats`; it alone `tabindex="0"` (School back to -1); prevented |
 | MN136 | m with the menu open and focus on the menu button goes to the first item | open; focus button (inside root, so the menu stays open); `m` | as MN135; not a toggle |
 | MN137 | an auto-repeated Enter or Space does not activate an item | open; Enter, Space with `repeat`; then Enter | consumed, menu open, focus unmoved; then activates |
+
+#### N. Quick keys (A2; fspec §5.7, §9.2; aspec §4.13)
+
+| ID | Name | Arrange | Expected |
+|---|---|---|---|
+| MN138 | Quick keys reflects the setting, resynced on open | off at mount; set on while closed; reopen | `"false"`, then `"true"` |
+| MN139 | Quick keys toggles at once; menu stays | on; Enter, Space, then a click on `#mi-letters` | `toggle` ×3; `aria-checked` and the button's `aria-keyshortcuts` change together each time; open; focus `#mi-letters`; theme and hand untouched |
+| MN140 | aria-keyshortcuts at mount follows the setting | rig markup without the attribute; mount off, menu never opened; separate rig on | absent; `"M"` |
+| MN141 | m is ignored while quick keys are off | off; `m`, `M` from `body`, `#t-outside`, the menu button. Control: on, no remount | ignored; control opens |
+| MN142 | type-ahead is unaffected while off | off; open by click; `m`, `c`, `p` (no match) | Minimalist, Coffee Shop, unchanged; all prevented |
+| MN143 | Q reaches Quick keys (two cases: wide, narrow) | wide: `q`, `l`, `l`; narrow: `q` ×2 | wide: `#mi-letters`, `#mi-hand`, `#mi-hand`; narrow: `#mi-letters` both times; all prevented |
+| MN144 | m is ignored while off with the menu open and focus on body | off; open; blur; `m` | open; focus `body`; not prevented |
+| MN145 | narrowing with focus on Quick keys leaves it | open; `End`; `flip(true)` | focus `#mi-letters` |
 
 ### 2.2 `unit/ui-requestFocus.test.js` (new) — aspec §6
 
@@ -429,10 +451,30 @@ Use the existing fake provider/dialog fixtures of FG1–FG41.
 | UK19 | container focused but no selection after dispatch | stub leaves `selected` null | no focus call; no throw (null guard arm, if present) |
 | UK20 | an arrow with a selection and focus outside the grid dispatches without moving focus | `selected` 3; focus a pad button | `ARROW_NAV`; focus stays on the button |
 
+(A2) Quick keys off (`applyLetterShortcuts(false, false)`, restored in `afterEach`):
+
+| ID | Name | Expected |
+|---|---|---|
+| UK25 | P is left to the browser while off | `p`, `P`, Shift+`P`: no dispatch, not prevented. Control: on → `TOGGLE_MODE` |
+| UK26 | every other key still acts while off | digit, Backspace, Delete, arrow, Home, Ctrl+Z dispatch; Escape closes an open dialog |
+
 ### 2.12 Architecture
 
 `arch.test.js`: `/js/ui/menu.js` and `/js/ui/requestFocus.js` join `UI_MODULES` and
 `ALWAYS_LOADED` (aspec §13.1 — Implementor). The QE Test Writer verifies both entries exist.
+**(A2)** `/js/ui/letterShortcuts.js` joins `UI_MODULES`.
+
+### 2.13 `unit/ui-letterShortcuts.test.js` (new, A2)
+
+| ID | Name | Expected |
+|---|---|---|
+| ULS1 | init with no cookie means on | on; cookie `on`; silent |
+| ULS2 | init applies a saved off | off; cookie `off`; silent |
+| ULS3 | init treats an unrecognized value as on | on; cookie `on` |
+| ULS4 | init applies a saved on | on |
+| ULS5 | apply sets, saves and announces, both ways | state, cookie, fspec §10 strings |
+| ULS6 | apply with `shouldAnnounce` false is silent | live region empty |
+| ULS7 | toggle flips, saves and announces each time | off then on |
 
 ---
 
@@ -448,8 +490,8 @@ dispatched on the frame's active element.
 |---|---|---|---|---|
 | HMI1 | the menu button is the first tab stop and the menu overlays the board | 1100×900, 400×800 | collect displayed focusables in document order; open the menu | first is `#menu-button`; with the menu open, `elementFromPoint` at each item's centre returns that item (header z-index over `main`); `#app-menu` rect inside the viewport |
 | HMI2 | the menu fits the viewport at narrow widths | 320×640, 390×800, 720×800 | open | `#app-menu` left ≥ 0 and right ≤ `innerWidth`; every item height ≥ 44px |
-| HMI3 | Left-handed is hidden exactly at ≤720px, in CSS and in the keyboard model | 720×800, then 721×800 (two frames) | open with `ArrowUp` | 720: `.mi-hand-section` computed `display: none`, focus Mountain. 721: displayed, focus `#mi-hand`. Covers the real `matchMedia` default (MN8) agreeing with the CSS |
-| HMI4 | crossing the breakpoint while Left-handed has focus moves focus to Mountain | 1100×900 → resize iframe to 400×800 | open, `End`, resize, wait for `matchMedia` change | focus `#mi-theme-mountain`; menu open; `#sr-live` text unchanged |
+| HMI3 | (A2) Left-handed is hidden exactly at ≤720px, in CSS and in the keyboard model | 720×800, then 721×800 (two frames) | open with `ArrowUp` | 720: `#mi-hand` computed `display: none`, focus `#mi-letters`, `ArrowUp` → Mountain. 721: displayed, focus `#mi-letters`, `ArrowUp` → `#mi-hand`. Covers the real `matchMedia` default (MN8) agreeing with the CSS |
+| HMI4 | (A2) crossing the breakpoint while Left-handed has focus moves focus to Quick keys | 1100×900 → resize iframe to 400×800 | open, `End`, `ArrowUp`, resize, wait for `matchMedia` change | focus `#mi-letters`; menu open; `#sr-live` text unchanged |
 | HMI5 | game shortcuts are suppressed while a menu item has focus, with the real listeners | 1100×900 | select cell (non-given) via `SELECT_CELL`, focus it; focus `#menu-button`; `Enter` (keyboard open); then on the focused item: `'5'`, `'p'`, `'c'`, `Backspace`, `ArrowRight`, `Home`, `{z,ctrl}`, **(A1)** `'m'` | `state.selected` unchanged by the keyboard open (fspec §4.2); after the keys: entries, pencil, `inputMode`, `selected`, coach state and undo stack identical to the snapshot; focus moved to Coffee Shop on `'c'`; **(A1)** to Minimalist on `'m'` (from Statistics, after `Home`); menu still open |
 | HMI6 | a pointer click on the menu button deselects; outside clicks route focus | 1100×900 | select a cell; `#menu-button.click()`; then (a) focus + click a cell; reopen; (b) click a number pad digit; reopen; (c) click `main` empty area | `selected === null` after opening; (a) menu closed, focus on the cell, cell selected; (b) closed, focus `#menu-button`; (c) closed, focus `#menu-button` |
 | HMI7 | Reset through the menu by keyboard, confirmed | 1100×900 | enter a digit; select via state; focus button; `Enter`, `ArrowDown`×2, `Enter`; in the dialog `Tab` to Reset, `Enter` | dialog opened with Cancel focused; after confirm: entries cleared, `selected === null`, "Puzzle reset." announced, `activeElement` is `.sudoku-grid`, grid matches `:focus-visible` with computed `outline` 2px solid, offset 3px (R14); then `ArrowRight` → focus is `.cell[data-index="0"]`… after one frame, and that cell is selected (O4) |
@@ -477,7 +519,7 @@ false, focus and `snapshot(gs)` unchanged, not prevented.
 
 | ID | Name | Arrange / Act | Expected |
 |---|---|---|---|
-| HMI25 | the menu button declares the shortcut | fetch `/index.html` and parse it; and boot the app | `#menu-button` has `aria-keyshortcuts="M"` in the source and after mount, still named "Menu"; no other element has `aria-keyshortcuts` |
+| HMI25 | (A2) the menu button declares the shortcut once mounted, not in the source | fetch `/index.html` and parse it; and boot the app | source: no element has `aria-keyshortcuts`; after mount: only `#menu-button`, with `"M"`; named "Menu" in both |
 | HMI26 | M opens the menu from every kind of focus | loop, Escape between: `body` (blurred); `#btn-new`; `#btn-mode`; `.sudoku-grid`; `#menu-button`; a notice's Dismiss (`show('x')` on the frame's own `notice.js` instance, imported as HMI15 does) | each opens and dispatches nothing; `snapshot` unchanged; Escape → `#menu-button`; the notice is still shown after its case |
 | HMI27 | M keeps the cell selection | `SELECT_CELL` + focus an empty cell with a digit elsewhere on the board; `m`; Escape. Repeat with `{M, shiftKey}` | opens; `selected`, entries and undo unchanged by M and by Escape; the cell keeps `.selected`; focus `#menu-button` after Escape |
 | HMI28 | M leaves an active coach session alone | `seedKiddie`; boot; click `#btn-coach`; assert `coachSession !== null` (no skip); focus a coached cell so the panel opens; `m`; Escape | opens; `state.coachSession` is the **same object** (`===`; `snapshot` loses Sets); `#coach-panel-wrap` still `.open`; `#coach-overlay` still `.visible`; `#btn-coach` still `.coaching` |
@@ -487,6 +529,17 @@ false, focus and `snapshot(gs)` unchanged, not prevented.
 | HMI32 | M is left to the Difficulty selector and the share-link field | (a) focus `#difficulty-select`; `m`. (b) stub `navigator.clipboard` to reject, `clickMenuItem` Share, wait for `#share-link-field` focused; `m`. Control: focus `#btn-new`; `m` | (a) ignored; value unchanged; no request (`generating` false, same puzzle id). (b) ignored; value unchanged, notice shown. Control opens |
 | HMI33 | M is ignored while a confirmation is open, wherever focus is | enter a digit; click `#btn-new` (the real confirmation). `m` with focus on `#modal-cancel`; on `#modal-confirm`; on `body` (`active().blur()`). Then focus Cancel, Escape; `m` | ignored ×3 with `#modal-backdrop.open` still present and the puzzle id unchanged; after Escape, M opens (guard not latched) |
 | HMI34 | M is ignored while Statistics is open, wherever focus is | open Statistics through the menu. `m` with focus on `#stats-close`; on `body` (`blur()`). Then focus Close, Escape; `m` | ignored ×2 with `#stats-backdrop.open` still present; after Escape, M opens |
+
+**(A2) Quick keys.** Off is set through the menu or the cookie.
+
+| ID | Name | Arrange / Act | Expected |
+|---|---|---|---|
+| HMI35 | turning quick keys off and on again, in the real app | 1100×900; cell selected; keyboard open, `End`, Enter | announcement and cookie; menu open, focus on the item; `aria-keyshortcuts` absent; game snapshot unchanged. Escape; `p`, `c`, `m` (and upper case) from `body`, a cell, the menu button: nothing, unprevented. Digit and arrow act. Pen/Pencil, Coach and menu buttons work. On again: attribute back, `p`, `c`, `m` act |
+| HMI36 | the choice persists | cookie `off`: boot; toggle on; boot again; cookie `sideways`: boot | off at startup (no attribute, unchecked, `m` ignored); on after; on |
+| HMI37 | the item is shown and usable when narrow | 400×800, 720×800, 721×800 | `#mi-letters` displayed, inside the viewport and unobscured; `#mi-hand` displayed only at 721; a click toggles it |
+
+CT-KB4 (`integration/coach.test.js`): `c` and `C` off start no session and are not prevented;
+the Coach button still does. Control: on, `c` starts one.
 
 HMI34's Close case passes even without the hook, because the Statistics backdrop stops
 propagation; **the `body` case is the one that proves `isStatsOpen()`**. Return focus to
@@ -502,8 +555,8 @@ Contrast helper: reuse `contrast()` exported from `integration/sharing.test.js` 
 
 | ID | Name | Size | Flow | Expected |
 |---|---|---|---|---|
-| HMS1 | a keyboard-only player uses every menu action | 1100×900 | wait for puzzle; focus `#menu-button` (first Tab stop); `ArrowUp` → Left-handed, Enter; `Home`, `'c'`, Enter (Coffee); `Escape`; Enter → Statistics; Escape; Enter, `'s'` → Share (clipboard stubbed to fail), Enter → link field focused and selected; Dismiss; Enter, `'r'` → Reset, Enter, Enter on Reset; `Tab` from the grid | each step's focus per fspec §8.1; final: left-hand layout, Coffee, board reset, focus on the grid, then the first non-grid Tab stop is the first enabled digit button; no game state changed except by Reset |
-| HMS2 | a pointer player opens, uses and dismisses the menu | 390×800 (narrow, real touch-sized layout) | click menu button; click School; click outside on a cell; click menu, click Statistics…; click Close; click menu, click Reset puzzle…, click Cancel | School applied with the menu open; outside cell click closes and selects the cell; Statistics shows and closes to `#menu-button`; Reset cancel → `#menu-button`, board unchanged; `.mi-hand-section` never displayed |
+| HMS1 | (A2) a keyboard-only player uses every menu action | 1100×900 | wait for puzzle; focus `#menu-button` (first Tab stop); `ArrowUp` → Quick keys, `ArrowUp` → Left-handed, Enter; `Home`, `'c'`, Enter (Coffee); `Escape`; Enter → Statistics; Escape; Enter, `'s'` → Share (clipboard stubbed to fail), Enter → link field focused and selected; Dismiss; Enter, `'r'` → Reset, Enter, Enter on Reset; `Tab` from the grid | each step's focus per fspec §8.1; final: left-hand layout, Coffee, board reset, focus on the grid, then the first non-grid Tab stop is the first enabled digit button; no game state changed except by Reset |
+| HMS2 | a pointer player opens, uses and dismisses the menu | 390×800 (narrow, real touch-sized layout) | click menu button; click School; click outside on a cell; click menu, click Statistics…; click Close; click menu, click Reset puzzle…, click Cancel | School applied with the menu open; outside cell click closes and selects the cell; Statistics shows and closes to `#menu-button`; Reset cancel → `#menu-button`, board unchanged; `#mi-hand` never displayed (A2) |
 | HMS3 | (A1) a keyboard player works through the menu with M | 1100×900 | select and focus an empty cell; `m`; `m`, `m`, Enter (Mountain); Escape; `m`; Enter (Statistics); `m`; Escape; `m`; `r`, Enter (Reset); `m`; Escape | every opening lands on Statistics; Mountain applied; M does nothing in either dialog; each Escape → `#menu-button`; selection and entries unchanged throughout |
 
 ### 3.3 Repaired existing tests that also contribute coverage
@@ -535,6 +588,17 @@ coverage. Playwright sets `repeat` on a second `keyboard.down` without an `up`.
 | HMT8 | From `body`: `Control+m`, `Alt+m`, `Meta+m`; then `Shift+M`; then `M` without Shift (Caps Lock equivalent), Escape between | first three: not open, and `defaultPrevented` false on a `window` keydown probe; last two open |
 | HMT9 | `?dev=1`: click `#dev-load-input`, type `m`; the same in `#dev-gen-seed`. Separately: Share with the clipboard refused, press `m` in `#share-link-field` | the textarea and input receive `m`; link value unchanged; menu never opens. Outside the fields, `m` opens |
 | HMT10 | Accessibility tree (CDP `Accessibility.getFullAXTree`) | the Menu button node exposes `keyshortcuts` = `M`, name "Menu" |
+
+**(A2)** Same harness; 1280×1000 unless stated:
+
+| ID | Check | Expected |
+|---|---|---|
+| HMT11 | Mouse: open, click Quick keys; click again | toggles; menu open, focus on the item |
+| HMT12 | Keyboard: `m`, `End`, Space; Escape | off; focus `#menu-button` |
+| HMT13 | Off: `p`, `c`, `m` | nothing; `defaultPrevented` false on a `window` probe. Digit, arrows, Backspace, Home, Ctrl+Z act; type-ahead `m` works |
+| HMT14 | Reload while off; then on and reload | persists both times; AX tree Menu node has `keyshortcuts` only when on |
+| HMT15 | 390×800 and a short 800×400 viewport | item visible and clickable (scrolled to when short); no horizontal overflow |
+| HMT16 | Tab, Enter on Pen/Pencil, Coach and menu buttons while off | all act |
 
 HMT9: expand the panel's `<details>` tools first, and finish with `?dev=0`. In HMT5/HMT6
 an unmet `activeElement` precondition fails the check; it is not skipped.
@@ -603,6 +667,9 @@ reported to the Orchestrator for removal from the code, not left uncovered.
 | (A1) … form-control target vs not | MN127 ×4 | MN120, MN122 |
 | (A1) … `modalOpen()` true vs false | MN128 | MN120 |
 | (A1) type-ahead `!e.repeat` | MN40 (not repeat) | MN133 (repeat) |
+| (A2) `_activate`: Quick keys | MN139 | MN88, MN86 |
+| (A2) `_onShortcut`: `letterShortcuts.isOn()` | MN120 | MN141 |
+| (A2) `_syncChecked`: letters on vs off (attribute set / removed) | MN139, MN140 | MN139, MN140 |
 
 ### 4.2 `requestFocus.js`
 
@@ -751,7 +818,27 @@ scratch copy of the repo rather than the shared tree, and reports any that survi
 | `isDialogOpen()` from the `main.js` hook | HMI33 (all three focus positions) |
 | `isStatsOpen()` from the `main.js` hook | HMI34 (`body` case only) |
 | the `modalOpen` hook itself | HMI26 |
-| `aria-keyshortcuts` from `index.html` | HMI25 |
+| (A2) adding `aria-keyshortcuts` to `index.html` | HMI25 |
+
+### 4.14 Coverage and guard deletions — A2
+
+| Decision point | Covered by |
+|---|---|
+| `letterShortcuts.js`: cookie `off` vs not; `on` ternaries; `shouldAnnounce` | ULS1–ULS7 |
+| `keyboard.js` `letterShortcutsOn()` | UK25 (both) |
+| `coach.js` `letterShortcutsOn()` | CT-KB4 (both) |
+| `main.js` init and hook | HMI35, HMI36 |
+
+| Delete or change | Fails |
+|---|---|
+| gate in `keyboard.js` / `coach.js` / `menu.js` | UK25 / CT-KB4 / MN141; HMI35 all three |
+| gate placed after `preventDefault` | UK25 / CT-KB4 / MN141 |
+| `aria-keyshortcuts` removal / setting | MN139 / MN139, MN140, HMI25 |
+| `_syncChecked` at mount | MN140 (on case), HMI25, HMI36 |
+| `initLetterShortcuts()` in `main.js` | HMI36 |
+| `!== 'off'` → `=== 'on'` | ULS1, ULS3, HMI36 |
+| `#mi-letters` hidden when narrow (CSS or `_visibleItems`) | HMI37 / MN15 |
+| `_visibleItems` no longer drops `#mi-hand` | MN34, MN8, HMI3 |
 
 ---
 

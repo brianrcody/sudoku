@@ -7,6 +7,7 @@
 
 import { initTheme, applyTheme, currentTheme, THEME_OPTIONS } from './ui/themes.js';
 import { initHandedness, getHandedness, toggleHandedness } from './ui/handedness.js';
+import { initLetterShortcuts, letterShortcutsOn, toggleLetterShortcuts } from './ui/letterShortcuts.js';
 import { mount as mountSrLive, announce } from './ui/srLive.js';
 import { mount as mountDialog, open as openDialog, close as closeDialog, isOpen as isDialogOpen } from './ui/dialog.js';
 import { mount as mountGrid } from './ui/grid.js';
@@ -47,9 +48,10 @@ const devBoot = devMode ? (await import('./dev/devBoot.js')).boot() : null;
 // ── Step 2: reconcile cookies with the document ────────────────────────────
 // The inline head <script> already applied the theme class to <body> and the
 // data-hand attribute to <html>. These read the cookies and re-apply, handling
-// any drift between the two.
+// any drift between the two. Quick keys have no document state to reconcile.
 initTheme();
 initHandedness();
+initLetterShortcuts();
 
 // ── Step 2.5: one-time V3 tier-ID migration (death-march → expert) ─────────
 // Must run before any module reads persisted difficulty/state. The stats
@@ -209,6 +211,7 @@ mountMenu(document.getElementById('menu-root'), gameState, {
   onReset: _confirmReset,
   themes: { options: THEME_OPTIONS, current: currentTheme, apply: v => applyTheme('theme-' + v) },
   hand: { isLeft: () => getHandedness() === 'left', toggle: toggleHandedness },
+  letterShortcuts: { isOn: letterShortcutsOn, toggle: toggleLetterShortcuts },
   nextFocus: () => document.getElementById('difficulty-select'),
   modalOpen: () => isDialogOpen() || isStatsOpen(),
 });

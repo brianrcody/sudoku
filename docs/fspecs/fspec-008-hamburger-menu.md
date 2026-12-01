@@ -1,7 +1,7 @@
 # Functional Spec: Hamburger Menu and Control Consolidation
 **ID:** fspec-008-hamburger-menu
-**Status:** Final; amendment A1 (2026-11-28) implemented; Reviewer, QE and Product Director UX sign-off complete
-**Date:** 2026-11-27 (amended 2026-11-28)
+**Status:** Final; amendment A1 (2026-11-28) implemented; Reviewer, QE and Product Director UX sign-off complete; amendment A2 (2026-11-29) implemented; Reviewer, QE and Product Director UX sign-off complete (2026-11-30)
+**Date:** 2026-11-27 (amended 2026-11-28, 2026-11-29)
 **Author:** Functional Designer
 **Based on:** rspec-008-hamburger-menu; visual reference `docs/mockups/hamburger-menu-v1.html`
 (Option B)
@@ -10,6 +10,10 @@
 > anywhere on the page, replacing the no-shortcut rule in §9.2. Touches §4.1, §4.2, §9.1,
 > §9.2, §11, §12 and §14, plus auto-repeat in §4.4. Architect issues O5–O9 resolved in place
 > 2026-11-28 (aspec-hamburger-menu §17). Visual Designer not engaged: no visible hint.
+
+> **Amendment A2 2026-11-29: Quick keys setting** (rspec-008 §5, R16–R20). A menu
+> setting turns `P`, `C` and `M` off. New §5.7; touches §4.1–§4.3, §4.5, §5.1, §5.6, §8.1,
+> §9.1, §9.2, §10–§12, §14 (N2 resolved) and §15. Marked (A2).
 
 > **Bug fixes 2026-11-29.** Auto-repeat of Enter or Space activates no menu item (§4.4) and
 > does not press Close in Statistics (§6.2); a click on a dialog's text keeps focus inside
@@ -157,7 +161,8 @@ elsewhere during generation. This spec records that as current behavior and flag
 - Always enabled, including while a puzzle is generating and before the first puzzle has
   loaded.
 - It is a normal Tab stop, and the first one on the page.
-- It declares its shortcut with `aria-keyshortcuts="M"` (§9.2, A1).
+- It declares its shortcut with `aria-keyshortcuts="M"` (§9.2, A1), absent while quick
+  keys are off and until the menu has loaded (§5.7, A2).
 - The button shows an open state while the menu is open (Visual Designer).
 
 ### 4.2 Opening
@@ -170,8 +175,8 @@ elsewhere during generation. This spec records that as current behavior and flag
 | ArrowUp on the focused button | Menu opens; focus moves to the last visible item |
 | **M** pressed anywhere the shortcut applies (§9.2, A1) | Menu opens; focus moves to the first visible item |
 
-The first visible item is always Statistics…. The last visible item is Left-handed on
-wide viewports and Mountain (the last theme) on narrow ones.
+The first visible item is always Statistics…. The last visible item is always Quick
+keys (A2).
 
 Clicking the menu button is a click outside the grid and number pad, so it deselects the
 selected cell (fspec-001 §4.2). Opening the menu from the keyboard does not change the
@@ -190,7 +195,8 @@ selection.
 | A dialog opens while the menu is open (§11) | Menu closes | Moves into the dialog |
 | The win state begins while the menu is open (§11) | Menu closes | New Puzzle (R3) |
 
-Activating a Theme item or Left-handed does **not** close the menu (§5.4, §5.5).
+Activating a Theme item, Left-handed or Quick keys does **not** close the menu
+(§5.5–§5.7). (A2)
 
 The menu stays open across window resizes, rotation and the narrow breakpoint (§11).
 
@@ -224,14 +230,16 @@ tapping an item activates it.
 - Each section is a `group` labelled by its visible heading (§5.1). Headings are not read
   twice: they are exposed only as the group's name.
 - Item roles: Statistics…, Share puzzle and Reset puzzle… are `menuitem`. Each Theme
-  choice is a `menuitemradio`, and exactly one has `aria-checked="true"`. Left-handed is a
-  `menuitemcheckbox` whose `aria-checked` reflects the preference.
+  choice is a `menuitemradio`, and exactly one has `aria-checked="true"`. Left-handed and
+  Quick keys (A2) are each a `menuitemcheckbox` whose `aria-checked` reflects the
+  preference.
 - Items that open a dialog (Statistics…, Reset puzzle…) declare it
   (`aria-haspopup="dialog"`).
 - A disabled item uses `aria-disabled="true"` and stays focusable.
 
 These are the mockup's choices, adopted unchanged. The menu roles expose the checked
-state of Theme and Left-handed directly, which a disclosure with a plain list would not.
+state of Theme, Left-handed and Quick keys (A2) directly, which a disclosure with
+a plain list would not.
 
 ---
 
@@ -250,9 +258,11 @@ state of Theme and Left-handed directly, which a disclosure with a plain list wo
 | | Digital Terminal | Digital Terminal | menuitemradio | No |
 | | Mountain | Mountain | menuitemradio | No |
 | **Settings** | Left-handed | Left-handed | menuitemcheckbox | No |
+| | Quick keys (A2) | Quick keys | menuitemcheckbox | No |
 
 Group names for assistive technology: the Game items form the group "Game". The theme
-choices form the group "Settings, Theme". Left-handed is alone in the group "Settings".
+choices form the group "Settings, Theme". Left-handed and Quick keys form the group
+"Settings" (A2).
 
 **Ellipsis convention:** a label ends in "…" exactly when activating the item always opens
 a dialog. Share puzzle has none: it opens no dialog, and its copy-failed fallback is a
@@ -339,12 +349,37 @@ The theme list and names are unchanged.
 The menu stays attached to the menu button while the columns swap beneath it. The header
 is not mirrored.
 
-**Narrow viewports (R6):** the item, and its "Settings" group, are hidden from all users,
-including assistive technology. The saved preference is kept, unchanged and uncleared
+**Narrow viewports (R6):** the item is hidden from all users, including assistive
+technology. Its "Settings" group remains, holding Quick keys (A2). The saved preference is kept, unchanged and uncleared
 (fspec-004 §3.3).
 
 Non-interference (fspec-004 §2.4) still holds for both Theme and Left-handed: game state
 is unchanged and nothing is undoable.
+
+### 5.7 Quick keys (A2)
+
+Turns the single-letter shortcuts `P` (pen/pencil), `C` (Coach) and the page-wide `M` (open
+menu) on or off together (R16). On by default. Shown at every viewport width, after
+Left-handed (R17).
+
+1. Activating the item flips the setting. It takes effect at once, is saved, and is
+   announced (§10).
+2. `aria-checked` updates: true when the shortcuts are on.
+3. The menu stays open and focus stays on the item.
+
+The choice persists across visits. A missing or unrecognized saved value means on.
+
+| While off | Behavior |
+|---|---|
+| `P`, `C`, and `M` outside the menu | Nothing, in any case or with Shift. The key is left to the browser (R18) |
+| Pen/Pencil, Coach and menu buttons | Unaffected, by pointer or keyboard (R18) |
+| Menu button | No `aria-keyshortcuts`, including from startup when the saved choice is off. Turning the setting on restores it (R19) |
+| Digits, arrows, Home, Backspace/Delete, Escape, Ctrl/Cmd+Z | Unaffected (R20) |
+| Type-ahead in the open menu | Unaffected, including `P`, `C` and `M` (R20) |
+
+Game state is unchanged by the setting and nothing is undoable.
+
+Type-ahead `Q` finds Quick keys at every width; `L` finds only Left-handed (§4.4).
 
 ---
 
@@ -456,7 +491,7 @@ Screen readers announce the group name when focus enters a column.
 | Shift+Tab out of the menu | Menu button |
 | Outside click or tap | The clicked element if it takes focus on click; otherwise the menu button |
 | Menu button clicked while open | Menu button |
-| Theme item or Left-handed activated | Stays on the item; menu open |
+| Theme item, Left-handed or Quick keys (A2) activated | Stays on the item; menu open |
 | Disabled Share puzzle or Reset puzzle… activated | Stays on the item; menu open |
 | Statistics dialog opened | Close button |
 | Statistics dialog closed | Menu button |
@@ -505,6 +540,8 @@ While focus is on a menu item, keys act on the menu (§4.4) and never on the gam
 `M` follows the same rule. With a menu item focused it is type-ahead and moves to
 the next matching item (Minimalist or Mountain). It does not close or reopen the menu. Escape closes it (§4.3). (A1)
 
+This table is the same whether quick keys are on or off (§5.7, R20). (A2)
+
 This overrides fspec-002 §3.1, which lets `C` fire whenever a non-text element has focus,
 and fspec-001 §5.2 for these keys. With focus on the closed menu button, every shortcut
 behaves as on any other button today.
@@ -518,6 +555,7 @@ button (§4.2): the menu opens and focus moves to the first visible item (Statis
 
 | Condition | M does |
 |---|---|
+| Quick keys off (§5.7, A2) | Nothing, wherever focus is outside the menu items; the browser keeps the key. The rows below apply while the setting is on, except that a menu item's type-ahead always works |
 | Menu closed; focus anywhere except a form control, or on nothing | Opens the menu (§4.2) |
 | Focus on the closed menu button | Opens the menu, as Enter would |
 | Focus in a form control (text field, Difficulty selector) | Nothing from the app; the control keeps the key. Same guard as `P` (fspec-001 §5.2) |
@@ -532,10 +570,11 @@ Opening with M does not change the cell selection, as with any keyboard opening 
 Closing is unchanged (§4.3): Escape closes the menu and focus goes to the menu button,
 not back to wherever M was pressed.
 
-The menu button exposes the shortcut through `aria-keyshortcuts="M"` (§4.1). No visible
+While quick keys are on, and once the menu has loaded, the menu button exposes the shortcut through
+`aria-keyshortcuts="M"` (§4.1, A2). No visible
 hint is required by this spec. The Visual Designer may add one, such as a tooltip.
 
-Theme and Left-handed still have no shortcuts of their own (fspec-004 §7 excludes one for
+Theme, Left-handed and Quick keys have no shortcuts of their own (fspec-004 §7 excludes one for
 Left-handed).
 
 **Rationale for M:** it fits the `P` and `C` pattern: one letter, mnemonic (M for Menu),
@@ -569,6 +608,8 @@ All announcements go through the existing assertive live region (fspec-001 §14.
 | Same theme re-chosen | None |
 | Left-handed on / off | fspec-004 §5.3 strings, unchanged |
 | Left-handed item hidden or shown at the breakpoint | None |
+| Quick keys turned on (A2) | "Quick keys on. P for pen or pencil, C for Coach, M for menu." |
+| Quick keys turned off (A2) | "Quick keys off. P, C and M are inactive." |
 
 No announcement on page load.
 
@@ -580,13 +621,14 @@ No announcement on page load.
 |---|---|
 | Menu open when a confirmation dialog opens without player action (fspec-006 §4.3 replace confirmation, fspec-003 §5.4 substitute offer) | The menu closes first. The dialog takes focus. When the dialog closes, focus returns to the menu button, not to the hidden item that had focus |
 | Opening the menu while any dialog is open | Not possible: the dialog is modal. The M shortcut is ignored while any dialog is open (§9.2) |
+| Quick keys turned off, then M pressed with the menu open and focus outside it | Nothing: the shortcut is off (§5.7, A2) |
 | M pressed while the menu is open and focus is outside it | Tab and outside clicks close the menu, but a right-click on empty page area can leave it open with focus elsewhere. Focus moves to the first visible item and the menu stays open (A1) |
 | M pressed during an active coach session | Opens the menu. The coach session is unaffected, as below (A1) |
-| M with a screen reader in browse mode | The screen reader takes the key, as it does for `P` and `C`. The shortcut works in focus or application mode, and `aria-keyshortcuts` announces it on the menu button (A1) |
+| M with a screen reader in browse mode | The screen reader takes the key, as it does for `P` and `C`. The shortcut works in focus or application mode, and `aria-keyshortcuts` announces it on the menu button while quick keys are on (A1, A2) |
 | Menu open when a puzzle finishes generating or loading | The menu stays open and focus stays in it: the §3.4 guard does not move focus to the grid. Share puzzle and Reset puzzle… become enabled if they were disabled. The Statistics dialog, opened later, marks the new tier |
 | Menu open when generation starts | Only reachable through developer tools or a share-link load, since starting a game from the cluster closes the menu first. The menu stays open; Share stays enabled (a puzzle is still on the board) |
 | Menu open when the win state begins | Not reachable through normal input: every move closes the menu first. If it happens (developer tools), the menu closes and focus goes to New Puzzle (R3) |
-| Viewport crosses the narrow breakpoint, menu open | The menu stays open. Left-handed is hidden or shown. If Left-handed had focus when it was hidden, focus moves to the last theme item (Mountain) |
+| Viewport crosses the narrow breakpoint, menu open | The menu stays open. Left-handed is hidden or shown. If Left-handed had focus when it was hidden, focus moves to the last visible item, Quick keys, which is next to it (A2) |
 | Stored left-hand preference on a narrow viewport | Stacked layout; Left-handed item hidden; preference kept (R6) |
 | Share puzzle with no puzzle loaded (first boot, before generation finishes) | Disabled: focusable, read as unavailable, activation does nothing (§5.3) |
 | Share during generation of the next puzzle | Enabled; shares the puzzle on the board (unchanged) |
@@ -597,11 +639,11 @@ No announcement on page load.
 | Reset during generation of a new puzzle | Unchanged from today: the reset applies to the board on screen, which the new puzzle then replaces |
 | Statistics opened while generating | The dialog marks the tier of the puzzle on the board. If the new puzzle lands while the dialog is open, the mark moves to its tier |
 | Statistics with an Unrated puzzle | No row marked |
-| Theme or Left-handed activated while a cell is selected | Clicking the menu button to open the menu has already deselected the cell (§4.2). Keyboard activation does not change the selection |
-| Coach session open while using the menu | Unaffected by opening, navigating or closing the menu, or by Theme, Left-handed and Statistics. Coach highlights and arrows stay correct when the layout swaps (fspec-004 §6) |
+| Theme, Left-handed or Quick keys (A2) activated while a cell is selected | Clicking the menu button to open the menu has already deselected the cell (§4.2). Keyboard activation does not change the selection |
+| Coach session open while using the menu | Unaffected by opening, navigating or closing the menu, or by Theme, Left-handed, Quick keys (A2) and Statistics. Coach highlights and arrows stay correct when the layout swaps (fspec-004 §6) |
 | Copy-failed notice showing, then Share used again | The new notice replaces the old one (fspec-006 §8) |
-| Rapid Left-handed activation | As fspec-004 §6: each activation flips and announces |
-| Cookies blocked | Theme and Left-handed still apply for the session; nothing is retained. No error |
+| Rapid Left-handed or Quick keys (A2) activation | As fspec-004 §6: each activation flips and announces |
+| Cookies blocked | Theme, Left-handed and Quick keys (A2) still apply for the session; nothing is retained. No error |
 
 ---
 
@@ -623,6 +665,7 @@ No announcement on page load.
 | fspec-001 §14.1 (number pad) | Number pad exposed as a toolbar (code) | A labelled group, "Number pad", with no arrow-key movement inside it (§7.3, R10) |
 | fspec-001 §5.2, fspec-002 §3.1 | Shortcuts (including `C`) fire while a button has focus | Not while a menu item has focus (§9.1) |
 | fspec-001 §5.2 | Shortcut table: digits, arrows, Backspace/Delete, Tab, P, C, Enter/Space, Ctrl/Cmd+Z, Home | Adds **M**, which opens the menu (§9.2, A1) |
+| fspec-001 §5.2, fspec-002 §3.1 | `P` and `C` always on | Off while the Quick keys setting is off (§5.7, A2) |
 | fspec-002 §3.1 | Coach "alongside the Hint button" | Coach above Hint in column 1 (§7.1); Tab order per §7.2 |
 | fspec-004 §1 | Control panel includes the action row and statistics panel | Control panel is the number pad only |
 | fspec-004 §2.1 | Header switch left of the theme selector | Menu item under Settings (§5.6) |
@@ -713,9 +756,13 @@ that Difficulty-change focus stay as it is.
 **N2. Character-key shortcuts and WCAG 2.1.4 (A1, non-blocking).** `M` is the third
 page-wide single-letter shortcut, after `P` and `C`. WCAG 2.1.4 asks that such
 shortcuts can be turned off or remapped, or fire only while their component has focus.
-None of the three does. This predates A1 and A1 makes it slightly broader. A possible
-later fix is a "Keyboard shortcuts" on/off item in the menu's Settings section. Decision
-deferred to the Product Director.
+None of the three did. This predates A1 and A1 made it slightly broader.
+*Resolved 2026-11-29 (A2): the Quick keys setting (§5.7) turns all three off.*
+Accepted gap (Product Director, rspec-008 §5): digits stay always on. They are the primary
+input for play, but they act on the selected cell even when focus is outside the grid, so
+2.1.4's "active only on focus" exception does not cover that case and the site does not
+claim strict conformance to 2.1.4. Requiring grid focus was rejected: it breaks working
+keyboard flows (Tab to a tool button, press Space, type a digit) for little practical gain.
 
 ---
 
@@ -727,6 +774,8 @@ Per rspec-008 §3:
 - A dev-mode entry in the menu. Dev mode stays URL-gated.
 - Number pad changes beyond R9–R11.
 - New statistics content and a reset-statistics action.
+- (A2, rspec-008 §5) Remapping shortcuts, per-shortcut switches, and any change to digit
+  handling or grid focus.
 
 Also not covered here: visual treatment of the menu, the cluster, the tool block and the
 dialog (Visual Designer), and implementation (Architect).

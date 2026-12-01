@@ -298,6 +298,7 @@ New keys:
 |---|---|---|
 | `sudoku.dev.v1` | `localStorage` | `true` when developer mode is on |
 | `sudoku.hand` | Cookie | `left` / `right` (left-hand layout) |
+| `sudoku.letterShortcuts` | Cookie | `on` / `off` (quick keys setting) |
 
 ---
 

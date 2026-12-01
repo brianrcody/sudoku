@@ -1,11 +1,12 @@
 /**
- * @fileoverview Unit tests for js/ui/keyboard.js (UK1–UK24).
+ * @fileoverview Unit tests for js/ui/keyboard.js (UK1–UK26).
  *
  * keyboard.js attaches a single keydown listener to document. Each test
  * dispatches keyboard events and verifies dispatch calls on the fake game state.
  */
 
 import { mount } from '../../ui/keyboard.js';
+import { applyLetterShortcuts } from '../../ui/letterShortcuts.js';
 import { mount as mountDialog, open as openDialog, close as closeDialog } from '../../ui/dialog.js';
 
 const { makeFakeGameState } = window;
@@ -338,6 +339,44 @@ describe('ui/keyboard.js', () => {
       expect(() => keydown({ key: 'ArrowDown' })).not.to.throw();
       await nextFrame();
       expect(document.activeElement).to.equal(grid);
+    });
+  });
+
+  describe('quick keys off', () => {
+    beforeEach(() => applyLetterShortcuts(false, false));
+    afterEach(() => applyLetterShortcuts(true, false));
+
+    it('UK25: P is left to the browser', () => {
+      for (const opts of [{ key: 'p' }, { key: 'P' }, { key: 'P', shiftKey: true }]) {
+        const e = keydown(opts);
+        expect(fakeGs.dispatch.calls).to.be.empty;
+        expect(e.defaultPrevented).to.be.false;
+      }
+      applyLetterShortcuts(true, false);
+      const e = keydown({ key: 'p' });
+      expect(fakeGs.dispatch.calls.map(a => a.type)).to.deep.equal(['TOGGLE_MODE']);
+      expect(e.defaultPrevented).to.be.true;
+    });
+
+    it('UK26: every other key still acts', () => {
+      fakeGs.getState().undoSnapshot = {};
+      for (const [opts, type] of [
+        [{ key: '5' }, 'PEN_ENTER'],
+        [{ key: 'Backspace' }, 'ERASE'],
+        [{ key: 'Delete' }, 'ERASE'],
+        [{ key: 'ArrowRight' }, 'ARROW_NAV'],
+        [{ key: 'Home' }, 'SELECT_FIRST_CELL'],
+        [{ key: 'z', ctrlKey: true }, 'UNDO'],
+        [{ key: 'z', metaKey: true }, 'UNDO'],
+      ]) {
+        fakeGs.dispatch.calls.length = 0;
+        keydown(opts);
+        expect(fakeGs.dispatch.calls.map(a => a.type), opts.key).to.deep.equal([type]);
+      }
+      openDialog({ title: 't', body: 'b', confirmLabel: 'c', onConfirm() {} });
+      expect(dialogRoot.querySelector('#modal-backdrop.open')).to.exist;
+      keydown({ key: 'Escape' });
+      expect(dialogRoot.querySelector('#modal-backdrop.open')).to.be.null;
     });
   });
 

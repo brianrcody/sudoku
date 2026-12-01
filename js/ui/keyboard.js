@@ -5,9 +5,11 @@
  * Home (select and focus the first cell), Escape (close dialogs). All dispatched via GameState.
  * Digit, erase, and arrow shortcuts are ignored while a text field has focus.
  * Keys held with Ctrl, Cmd or Alt are left to the browser, except Ctrl/Cmd+Z.
+ * P is left to the browser while quick keys are off.
  */
 
 import { close as closeDialog } from './dialog.js';
+import { letterShortcutsOn } from './letterShortcuts.js';
 
 /**
  * @param {HTMLElement} root - Unused; here for API consistency with other
@@ -59,7 +61,7 @@ export function mount(root, gameState) {
     }
 
     // P toggles pen/pencil only when focus is not on a form control.
-    if ((e.key === 'p' || e.key === 'P') && !inInput) {
+    if ((e.key === 'p' || e.key === 'P') && !inInput && letterShortcutsOn()) {
       e.preventDefault();
       gameState.dispatch({ type: 'TOGGLE_MODE' });
       return;

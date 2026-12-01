@@ -1,6 +1,6 @@
 /**
  * @fileoverview Integration tests for the header menu and control
- * consolidation (HMI1–HMI34, tspec-hamburger-menu §3.1): the real app in a
+ * consolidation (HMI1–HMI37, tspec-hamburger-menu §3.1): the real app in a
  * sized iframe. Every test waits for `state.puzzle !== null` before acting,
  * except HMI12 and HMI29, which act before the first puzzle on purpose.
  *
@@ -187,28 +187,30 @@ describe('integration: header menu (HMI)', function () {
   });
 
   it('HMI3: Left-handed is hidden exactly at ≤720px, in CSS and in the keyboard model', async () => {
-    for (const [width, display, focus] of [[720, false, 'mi-theme-mountain'], [721, true, 'mi-hand']]) {
+    for (const [width, display, previous] of [[720, false, 'mi-theme-mountain'], [721, true, 'mi-hand']]) {
       iframe?.remove();
       const r = await boot({ width, height: 800 });
       r.$('menu-button').focus();
       r.key('ArrowUp');
-      const shown = r.css(r.doc.querySelector('.mi-hand-section')).display !== 'none';
-      expect(shown, `${width}px display`).to.equal(display);
-      expect(r.active().id, `${width}px focus`).to.equal(focus);
+      expect(r.css(r.$('mi-hand')).display !== 'none', `${width}px display`).to.equal(display);
+      expect(r.active().id, `${width}px last`).to.equal('mi-letters');
+      r.key('ArrowUp');
+      expect(r.active().id, `${width}px before last`).to.equal(previous);
     }
   });
 
-  it('HMI4: crossing the breakpoint while Left-handed has focus moves focus to Mountain', async () => {
+  it('HMI4: crossing the breakpoint while Left-handed has focus moves focus to Quick keys', async () => {
     const r = await boot(WIDE);
     await appFrame(iframe);
     const sr = r.srText();
     r.openByKey();
     r.key('End');
+    r.key('ArrowUp');
     expect(r.active()).to.equal(r.$('mi-hand'));
 
     iframe.style.width = '400px';
     iframe.style.height = '800px';
-    await waitFor(() => r.active() === r.$('mi-theme-mountain'), 5000, 'focus on Mountain');
+    await waitFor(() => r.active() === r.$('mi-letters'), 5000, 'focus on Quick keys');
 
     expect(r.menuOpen()).to.be.true;
     await appFrame(iframe);
@@ -538,7 +540,8 @@ describe('integration: header menu (HMI)', function () {
     expect(r.doc.body.classList.contains('theme-coffee')).to.be.true;
     expect(r.srText()).to.equal('Theme changed to Coffee Shop.');
 
-    r.key('End');
+    r.key('l');
+    expect(r.active()).to.equal(r.$('mi-hand'));
     r.key('Enter');
     await new Promise(res => r.win.requestAnimationFrame(res));
     expect(r.doc.documentElement.getAttribute('data-hand')).to.equal('left');
@@ -717,16 +720,17 @@ describe('integration: header menu (HMI)', function () {
     return counter;
   }
 
-  it('HMI25: the menu button declares the shortcut', async () => {
+  it('HMI25: the menu button declares the shortcut once mounted, not in the source', async () => {
     const html = await (await fetch('/index.html')).text();
     const source = new DOMParser().parseFromString(html, 'text/html');
+    expect(source.querySelector('#menu-button').getAttribute('aria-label')).to.equal('Menu');
+    expect(source.querySelectorAll('[aria-keyshortcuts]')).to.have.length(0);
+
     const r = await boot(WIDE);
-    for (const [what, doc] of [['source', source], ['mounted', r.doc]]) {
-      const declaring = [...doc.querySelectorAll('[aria-keyshortcuts]')];
-      expect(declaring.map(el => el.id), what).to.deep.equal(['menu-button']);
-      expect(declaring[0].getAttribute('aria-keyshortcuts'), what).to.equal('M');
-      expect(declaring[0].getAttribute('aria-label'), what).to.equal('Menu');
-    }
+    const declaring = [...r.doc.querySelectorAll('[aria-keyshortcuts]')];
+    expect(declaring.map(el => el.id)).to.deep.equal(['menu-button']);
+    expect(declaring[0].getAttribute('aria-keyshortcuts')).to.equal('M');
+    expect(declaring[0].getAttribute('aria-label')).to.equal('Menu');
   });
 
   it('HMI26: M opens the menu from every kind of focus', async () => {
@@ -955,5 +959,139 @@ describe('integration: header menu (HMI)', function () {
     r.key('Escape');
     expect(r.doc.querySelector('#stats-backdrop.open')).to.be.null;
     expectOpened(r, r.key('m'), 'after Escape');
+  });
+
+  // ── Quick keys (A2) ─────────────────────────────────────────────────
+
+  const LETTERS_COOKIE = /(?:^|; )sudoku\.letterShortcuts=(\w+)/;
+  const savedLetters = r => r.doc.cookie.match(LETTERS_COOKIE)?.[1];
+  const advertised = r => r.$('menu-button').getAttribute('aria-keyshortcuts');
+  const lettersChecked = r => r.$('mi-letters').getAttribute('aria-checked');
+
+  it('HMI35: quick keys turn off and on again', async () => {
+    seedKiddie();
+    const r = await boot(WIDE);
+    const { givens } = r.gs.getState().puzzle;
+    const empties = [...Array(81).keys()].filter(i => givens[i] === 0);
+    r.gs.dispatch({ type: 'SELECT_CELL', index: empties[0] });
+    r.cell(empties[0]).focus();
+    const toggleByKey = () => {
+      r.openByKey();
+      r.key('End');
+      expect(r.active()).to.equal(r.$('mi-letters'));
+      r.key('Enter');
+      expect(r.menuOpen()).to.be.true;
+      expect(r.active()).to.equal(r.$('mi-letters'));
+    };
+
+    // Off
+    const before = snapshot(r.gs);
+    toggleByKey();
+    await appFrame(iframe);
+    expect(r.srText()).to.equal('Quick keys off. P, C and M are inactive.');
+    expect(savedLetters(r)).to.equal('off');
+    expect(lettersChecked(r)).to.equal('false');
+    expect(r.doc.querySelectorAll('[aria-keyshortcuts]')).to.have.length(0);
+    expect(snapshot(r.gs)).to.equal(before);
+    escapeToButton(r, 'off');
+
+    const spots = {
+      'menu button': () => r.$('menu-button').focus(),
+      cell: () => r.cell(empties[0]).focus(),
+      body: () => blurAll(r),
+    };
+    for (const [what, focus] of Object.entries(spots)) {
+      focus();
+      const focused = r.active();
+      const snap = snapshot(r.gs);
+      for (const k of ['p', 'P', 'c', 'C', 'm', 'M']) {
+        const e = r.key(k);
+        expect(e.defaultPrevented, `${what} ${k}`).to.be.false;
+        expect(snapshot(r.gs), `${what} ${k}`).to.equal(snap);
+        expect(r.menuOpen(), `${what} ${k}`).to.be.false;
+        expect(r.active(), `${what} ${k}`).to.equal(focused);
+      }
+    }
+
+    // Other keys and the three buttons still act.
+    r.key('5');
+    expect(r.gs.getState().pen[empties[0]]).to.equal(5);
+    r.key('z', { ctrlKey: true });
+    expect(r.gs.getState().pen[empties[0]]).to.equal(0);
+    r.key('ArrowDown');
+    expect(r.gs.getState().selected).to.not.equal(empties[0]);
+    r.$('btn-mode').click();
+    expect(r.gs.getState().activeMode).to.equal('pencil');
+    r.$('btn-coach').click();
+    expect(r.gs.getState().coachSession).to.not.be.null;
+    r.gs.dispatch({ type: 'COACH_END', reason: 'session-reset' });
+
+    // On again
+    toggleByKey();
+    await appFrame(iframe);
+    expect(r.srText()).to.equal('Quick keys on. P for pen or pencil, C for Coach, M for menu.');
+    expect(savedLetters(r)).to.equal('on');
+    expect(advertised(r)).to.equal('M');
+    escapeToButton(r, 'on');
+    r.key('p');
+    expect(r.gs.getState().activeMode).to.equal('pen');
+    r.key('c');
+    expect(r.gs.getState().coachSession).to.not.be.null;
+    expectOpened(r, r.key('m'), 'on again');
+  });
+
+  it('HMI36: the quick keys choice persists', async () => {
+    const reboot = async () => {
+      iframe?.remove();
+      return boot(WIDE);
+    };
+    const expectState = (r, on, what) => {
+      expect(advertised(r), what).to.equal(on ? 'M' : null);
+      expect(lettersChecked(r), what).to.equal(String(on));
+      expect(savedLetters(r), what).to.equal(on ? 'on' : 'off');
+      blurAll(r);
+    };
+
+    document.cookie = 'sudoku.letterShortcuts=off; path=/';
+    let r = await reboot();
+    expectState(r, false, 'saved off');
+    expectIgnored(r, 'saved off');
+    clickMenuItem(iframe, 'mi-letters');
+
+    r = await reboot();
+    expectState(r, true, 'turned on');
+    expectOpened(r, r.key('m'), 'turned on');
+    r.$('mi-letters').click();
+
+    r = await reboot();
+    expectState(r, false, 'turned off');
+
+    document.cookie = 'sudoku.letterShortcuts=sideways; path=/';
+    r = await reboot();
+    expectState(r, true, 'unrecognized');
+    expectOpened(r, r.key('m'), 'unrecognized');
+  });
+
+  it('HMI37: Quick keys is shown and usable at every width', async () => {
+    for (const [width, handShown] of [[400, false], [720, false], [721, true]]) {
+      iframe?.remove();
+      document.cookie = 'sudoku.letterShortcuts=on; path=/';
+      const r = await boot({ width, height: 800 });
+      const what = `${width}px`;
+      openMenu(iframe);
+      await sleep(200);
+      const letters = r.$('mi-letters');
+      const rect = letters.getBoundingClientRect();
+      const hit = r.doc.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      expect(hit?.closest('.mi'), what).to.equal(letters);
+      expect(rect.left, what).to.be.at.least(0);
+      expect(rect.right, what).to.be.at.most(r.win.innerWidth);
+      expect(rect.bottom, what).to.be.at.most(r.win.innerHeight);
+      expect(r.$('mi-hand').getClientRects().length > 0, `${what} Left-handed`).to.equal(handShown);
+
+      letters.click();
+      expect(lettersChecked(r), what).to.equal('false');
+      expect(r.menuOpen(), what).to.be.true;
+    }
   });
 });

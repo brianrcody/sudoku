@@ -291,7 +291,8 @@ describe('system tests: left-hand layout', () => {
     // Like any click outside the grid and number pad, opening by pointer
     // deselects (fspec-001 §4.2).
     expect(gs.getState().selected).to.be.null;
-    key('End');   // Left-handed is the last visible item on a wide viewport
+    key('End');       // Quick keys
+    key('ArrowUp');   // Left-handed, just before it on a wide viewport
     expect(doc.activeElement).to.equal(hand);
 
     const t0 = performance.now();
@@ -320,7 +321,7 @@ describe('system tests: left-hand layout', () => {
 
     const doc = iframe.contentDocument;
     const win = iframe.contentWindow;
-    expect(win.getComputedStyle(doc.querySelector('.mi-hand-section')).display).to.equal('none');
+    expect(win.getComputedStyle(doc.getElementById('mi-hand')).display).to.equal('none');
     expect(win.getComputedStyle(doc.querySelector('.game-area')).flexDirection).to.equal('column');
     expect(doc.documentElement.getAttribute('data-hand')).to.equal('left');
   });
@@ -354,7 +355,7 @@ describe('system tests: left-hand layout', () => {
     expect(hand.textContent.trim()).to.equal('Left-handed');
     expect(hand.querySelector('.mi-switch-track').getAttribute('aria-hidden')).to.equal('true');
     const group = hand.closest('[role="group"]');
-    expect(group.classList.contains('mi-hand-section')).to.be.true;
+    expect(group.classList.contains('mi-switches')).to.be.true;
     const labelId = group.getAttribute('aria-labelledby');
     expect(doc.getElementById(labelId).textContent).to.equal('Settings');
     expect(hand.closest('[role="menu"]').id).to.equal('app-menu');
@@ -410,7 +411,9 @@ describe('system tests: header menu', function () {
     expect(tabStops(r.doc)[0], 'first Tab stop').to.equal(button);
     button.focus();
 
-    // Left-handed: ArrowUp opens on it, Enter toggles, the menu stays.
+    // Left-handed: ArrowUp opens on the item after it, Enter toggles, the menu stays.
+    r.key('ArrowUp');
+    expect(r.active()).to.equal(r.$('mi-letters'));
     r.key('ArrowUp');
     expect(r.active()).to.equal(r.$('mi-hand'));
     r.key('Enter');
@@ -476,7 +479,7 @@ describe('system tests: header menu', function () {
   it('HMS2: a pointer player opens, uses and dismisses the menu', async () => {
     const r = await bootMenu({ width: 390, height: 800 });
     const button = r.$('menu-button');
-    const handHidden = () => r.win.getComputedStyle(r.doc.querySelector('.mi-hand-section')).display === 'none';
+    const handHidden = () => r.win.getComputedStyle(r.$('mi-hand')).display === 'none';
     const board = () => [...r.gs.getState().pen].join('');
 
     button.click();

@@ -1,6 +1,6 @@
 # Architectural Spec — Hamburger Menu and Control Consolidation (V4)
-**Status:** Implemented (c077ddf); amendment A1 (2026-11-28) implemented; Reviewer, QE and Product Director UX sign-off complete
-**Date:** 2026-11-27 (amended 2026-11-28)
+**Status:** Implemented (c077ddf); amendment A1 (2026-11-28) implemented; Reviewer, QE and Product Director UX sign-off complete; amendment A2 (2026-11-29) implemented; Reviewer, QE and Product Director UX sign-off complete (2026-11-30)
+**Date:** 2026-11-27 (amended 2026-11-28, 2026-11-29)
 **Author:** Architect
 **Inputs:** `rspec-008-hamburger-menu.md`, `fspec-008-hamburger-menu.md`,
 `vspec-008-hamburger-menu.md` (governs visuals; `docs/mockups/hamburger-menu-v3.html` is
@@ -15,6 +15,10 @@ reference only)
 > files: `js/ui/menu.js`, `js/ui/dialog.js` (one export), `js/main.js` (one hook), plus one
 > attribute in `index.html`. fspec §14 N2 (WCAG 2.1.4) is deferred to the Product Director
 > and is not designed for. No visible hint (Visual Designer skipped), so no CSS change.
+
+> **Amendment A2 2026-11-29: Quick keys setting.** Implements rspec-008 §5 (R16–R20),
+> fspec-008 §5.7. The design is §4.13; A2 edits elsewhere are marked **(A2)** in §2, §3.2,
+> §3.4, §4.1, §4.2, §4.3, §4.5, §4.9, §4.10, §4.12, §8–§16.
 
 ---
 
@@ -97,12 +101,24 @@ cluster, the number pad tool block and the removed elements.
 
 | File | Change |
 |---|---|
-| `index.html` | `aria-keyshortcuts="M"` on `#menu-button` (§3.2) |
+| `index.html` | `aria-keyshortcuts="M"` on `#menu-button` (moved to `menu.js` by A2, §3.2) |
 | `js/ui/menu.js` | `hooks.modalOpen`; document shortcut listener; type-ahead ignores auto-repeat (§4.7, §4.12); file overview |
 | `js/ui/dialog.js` | `isOpen()` (§7.6) |
 | `js/main.js` | Imports and the `modalOpen` hook (§8) |
 | `README.md`, `docs/aspecs/aspec-ui.md` §11 | Shortcut documented (§15) |
 | `js/ui/keyboard.js`, `coach.js`, `stats.js`, `grid.js`, `js/dev/**`, CSS | No change |
+
+**A2 files:**
+
+| File | Change |
+|---|---|
+| `js/ui/letterShortcuts.js` | **New**: the setting (§4.13) |
+| `js/ui/menu.js` | `#mi-letters`, `hooks.letterShortcuts`, `M` gate, `aria-keyshortcuts` sync |
+| `js/ui/keyboard.js`, `js/ui/coach.js` | Gate `P` and `C` on `letterShortcutsOn()` |
+| `js/main.js` | `initLetterShortcuts()` in step 2; the menu hook (§8) |
+| `css/menu.css` | Narrow rule hides `#mi-hand` instead of its group (§11.2) |
+| `index.html` | Static `aria-keyshortcuts` removed (§3.2) |
+| `js/dev/**` | No change |
 
 ---
 
@@ -124,7 +140,7 @@ Replace `.header-controls` (switch + theme control) with:
   <div class="menu-wrap" id="menu-root">
     <button type="button" class="menu-button" id="menu-button"
             aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu"
-            aria-label="Menu" aria-keyshortcuts="M">
+            aria-label="Menu">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
         <rect x="2" y="4"  width="16" height="2" rx="1" fill="currentColor"/>
         <rect x="2" y="9"  width="16" height="2" rx="1" fill="currentColor"/>
@@ -139,8 +155,9 @@ Replace `.header-controls` (switch + theme control) with:
 The button is static so it is the first Tab stop before any module runs. The menu's
 contents are rendered by `menu.js` (§4.2). `#hand-toggle` and `#theme-select` are gone.
 
-**(A1)** `aria-keyshortcuts="M"` is static markup with the button's other ARIA attributes,
-not set by `menu.js`.
+**(A2)** `aria-keyshortcuts="M"` is not in the markup (A1 had it there). `menu.js` sets it
+while quick keys are on, from mount, and removes it while they are off (§4.10). It is
+therefore never present before the saved setting is known or before `M` works.
 
 ### 3.3 Body
 
@@ -157,7 +174,7 @@ not set by `menu.js`.
 | `#menu-root` (`.menu-wrap`) | `menu.js` root | Static |
 | `#menu-button` | static, wired by `menu.js` | |
 | `#app-menu` | static container, filled by `menu.js` | |
-| `#mi-stats`, `#mi-share`, `#mi-reset`, `#mi-hand` | `menu.js` | vspec §4.1 |
+| `#mi-stats`, `#mi-share`, `#mi-reset`, `#mi-hand`, `#mi-letters` (A2) | `menu.js` | vspec §4.1 |
 | `#mi-theme-<value>` (e.g. `#mi-theme-coffee`) | `menu.js` | Added for test addressing; vspec shows no ID |
 | `#mh-game`, `#mh-settings`, `#mh-theme` | `menu.js` | Heading IDs for `aria-labelledby` |
 | `#btn-new` | `controls.js` | Moved; same ID |
@@ -187,6 +204,8 @@ not set by `menu.js`.
  *   Theme choices in menu order; `current()` returns the applied value; `apply(value)`
  *   applies, saves and announces it.
  * @param {{ isLeft: function(): boolean, toggle: function(): void }} hooks.hand
+ * @param {{ isOn: function(): boolean, toggle: function(): void }} hooks.letterShortcuts -
+ *   The Quick keys setting; `M` does nothing while `isOn()` is false. (A2; required)
  * @param {function(): (HTMLElement|null)} hooks.nextFocus - The Tab stop after the
  *   menu button (the Difficulty selector).
  * @param {function(): boolean} hooks.modalOpen - Whether a modal dialog is open; the
@@ -226,8 +245,10 @@ Private: `_open(which: 'first'|'last')`, `_focusItem(item)`, `_visibleItems()`,
   `id="mi-theme-<value>"`, `data-theme="<value>"`, `.mi-radio`, `.mi-label`, `.mi-swatch`
   (both decorations `aria-hidden`). No `aria-label`: the name is the label text. Group
   `aria-labelledby="mh-settings mh-theme"`.
-- `.mi-hand-section` group (`aria-labelledby="mh-settings"`) holding `#mi-hand`
-  (`menuitemcheckbox`, label "Left-handed", `.mi-switch-track` `aria-hidden`).
+- `.mi-switches` group (`aria-labelledby="mh-settings"`) holding `#mi-hand` and
+  `#mi-letters` (each `menuitemcheckbox`, labels "Left-handed" and "Quick keys",
+  `.mi-switch-track` `aria-hidden`). **(A2)** Was `.mi-hand-section`, holding `#mi-hand`
+  only. One group, because two adjacent groups would both be named "Settings".
 - Every item: `class="mi"`, `tabindex="-1"`. Headings: `aria-hidden="true"`; section
   wrappers `role="none"`.
 
@@ -238,7 +259,8 @@ Labels go in via `textContent`, never interpolated HTML. Swatch colors are CSS k
 ### 4.3 Module state
 
 ```js
-let _button, _menu, _items /* HTMLElement[] in DOM order */, _handItem, _themeItems;
+let _button, _menu, _items /* HTMLElement[] in DOM order */, _handItem, _lettersItem /* A2 */,
+    _themeItems;
 let _hooks, _media, _gameState;
 let _open = false;
 let _current = null;   // the item holding tabindex="0" (roving), or null when closed
@@ -276,12 +298,12 @@ focuses, and `_focusItem` sets `_current` before calling `focus()`, so the event
 is a no-op.
 
 `_visibleItems()`: `_items` minus `_handItem` when `_media.matches`. Visibility is derived
-from the same media query the CSS uses (`.mi-hand-section { display: none }` at ≤720px),
+from the same media query the CSS uses (`#mi-hand { display: none }` at ≤720px, A2),
 not from layout, so it is deterministic in unit tests without stylesheets. Disabled items
 are included (fspec §4.4).
 
 **Breakpoint crossing** (`_media.addEventListener('change', _onMediaChange)`): if open,
-narrow now, and `_current === _handItem`, `_focusItem(last visible)` (Mountain). The menu
+narrow now, and `_current === _handItem`, `_focusItem(last visible)` (Quick keys, A2). The menu
 stays open; nothing is announced.
 
 ### 4.6 Button interaction
@@ -354,6 +376,8 @@ _activate(item):
      hooks.themes.apply(value); _syncChecked()         // menu stays open, focus stays
   if item is #mi-hand:
      hooks.hand.toggle(); _syncChecked()               // menu stays open, focus stays
+  if item is #mi-letters (A2):
+     hooks.letterShortcuts.toggle(); _syncChecked()    // menu stays open, focus stays
 ```
 
 Closing with focus on the button *before* invoking an action is the mechanism behind
@@ -363,7 +387,9 @@ records the button as its trigger.
 ### 4.10 Item state
 
 - `_syncChecked()`: each theme item `aria-checked = (value === themes.current())`;
-  `#mi-hand` `aria-checked = hand.isLeft()`.
+  `#mi-hand` `aria-checked = hand.isLeft()`. **(A2)** `#mi-letters` `aria-checked =
+  letterShortcuts.isOn()`, and `aria-keyshortcuts="M"` on `#menu-button` is set when on and
+  removed when off. `mount` calls it; until then the attribute is absent (§3.2).
 - `_syncDisabled(state)`: `#mi-share` and `#mi-reset` get `aria-disabled="true"` when
   `state.puzzle === null`, and the attribute is **removed** otherwise. Subscribed via
   `gameState.on('changed')` with `RELEVANT_KEYS = new Set(['puzzle', 'won'])`, so the state
@@ -406,6 +432,7 @@ function _onShortcut(e) {
   if (e.key !== 'm' && e.key !== 'M') return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (FORM_TAGS.has(e.target.tagName) || _hooks.modalOpen()) return;
+  if (!_hooks.letterShortcuts.isOn()) return;   // (A2)
   e.preventDefault();
   _open('first');
 }
@@ -446,6 +473,33 @@ focus) are unchanged.
 
 **Coverage:** every condition operand is reachable by dispatching a keydown on a test
 element; there is no defensive branch.
+
+### 4.13 Quick keys setting (A2)
+
+`js/ui/letterShortcuts.js` follows `handedness.js`. Internal names (module, exports, `#mi-letters`,
+cookie, `hooks.letterShortcuts`) keep the working name "letter shortcuts"; only user-facing text
+says Quick keys.
+
+| Export | Behavior |
+|---|---|
+| `letterShortcutsOn()` | The current setting |
+| `applyLetterShortcuts(on, shouldAnnounce = true)` | Sets it, writes the cookie `sudoku.letterShortcuts` (`on` / `off`), announces (fspec §10) |
+| `initLetterShortcuts()` | Applies the saved value silently; anything but `off` is on, and is normalized |
+| `toggleLetterShortcuts()` | Flips, saves, announces |
+
+**State is a module variable, initially on**, not a DOM attribute: nothing visual depends on
+it. It needs no inline head script. With cookies blocked it holds for the session.
+
+**`keyboard.js` and `coach.js` import `letterShortcutsOn` directly**, as they already import
+`dialog.js` and `srLive.js`. Their `mount` signatures do not change, and with no setup the
+shortcuts are on. A hook was rejected: it adds a default-parameter branch to each module for
+no gain. **`menu.js` takes it as a hook**, keeping its no-UI-imports rule.
+
+The setting is part of each key condition, so a key that is off falls through unprevented:
+`P` and `C` match no later branch of their handlers. The setting is read at press time.
+
+Type-ahead needs no change: it stops propagation before any shortcut listener runs, and
+never reads the setting.
 
 ---
 
@@ -769,6 +823,10 @@ Step 8, in order:
    ```js
    modalOpen: () => isDialogOpen() || isStatsOpen(),
    ```
+   **(A2)** Call `initLetterShortcuts()` after `initHandedness()` (bootstrap step 2), and add:
+   ```js
+   letterShortcuts: { isOn: letterShortcutsOn, toggle: toggleLetterShortcuts },
+   ```
    Mount order is unchanged (`mountDialog`, `mountStats`, `mountKeyboard`, then `mountMenu`).
 8. New Puzzle and Reset:
    ```js
@@ -825,7 +883,7 @@ Every row of fspec §8.1 and §3.4, mapped to the code path that implements it.
 | Outside click, focusable target | That element | browser focus at `mousedown` → `menu` `focusin` → `close()` |
 | Outside click, non-focusable target | Menu button | `menu` document `click` → `close()`, button focus |
 | Menu button clicked while open | Menu button | `menu` button `click` |
-| Theme / Left-handed activated | Stays on item, menu open | `menu._activate` (no close) |
+| Theme / Left-handed / Quick keys (A2) activated | Stays on item, menu open | `menu._activate` (no close) |
 | Disabled Share / Reset activated | Stays on item, menu open | `menu._activate` early return |
 | Statistics opened | Close | `stats.open` |
 | Statistics closed | Menu button | `stats.close` → `returnFocus` (the menu button) |
@@ -848,7 +906,7 @@ Every row of fspec §8.1 and §3.4, mapped to the code path that implements it.
 | Puzzle loaded (Difficulty path) | Selector | `requestFocus('difficulty', loaded)` |
 | Cancel / declined / failed (Difficulty path) | Selector if on Cancel/nowhere | `requestFocus('difficulty', …)` |
 | Programmatic confirmation while menu open (fspec §11) | Dialog; on close, menu button | `dialog` `beforeOpen` → `closeMenu({focusButton})` |
-| Breakpoint hides focused Left-handed | Mountain | `menu._onMediaChange` |
+| Breakpoint hides focused Left-handed | Quick keys (A2) | `menu._onMediaChange` |
 
 ---
 
@@ -867,6 +925,7 @@ Every row of fspec §8.1 and §3.4, mapped to the code path that implements it.
   it. The second bullet's isolation covers keys pressed inside a dialog, which includes
   after a click on its text (§5.4). It would not cover focus on `body`, so `modalOpen` is
   still needed.
+- **Quick keys off (A2):** `P`, `C` and `M` are gated in their own handlers (§4.13).
 - **Escape precedence (§9.3):** the three surfaces are mutually exclusive by construction
   — opening any dialog closes the menu (`beforeOpen` and `focusin`); a dialog's backdrop
   covers the header, so the menu cannot open over one; a confirmation closes Statistics
@@ -892,7 +951,7 @@ keeps the layout changes.
 | File | Changes (vspec section) |
 |---|---|
 | `css/base.css` | Remove `.header-controls`, `.theme-control*` (incl. Coffee/Mountain variants), the `row-reverse` block. Keep `.game-area`/`.left-col`/`.right-col` base flex rules and the narrow block. Add the §2.2 wide grid block and `header { position: relative; z-index: 50; }` |
-| `css/menu.css` (new) | `.menu-wrap`, `.menu-button` + states (§3.2), `.app-menu`, `[hidden]`, `@keyframes menu-in`, reduced motion (§4.2), sections/headings (§4.3), `.mi*` incl. disabled rules of §8.5 — **no item opacity; children 0.38; focused hint 0.3** (§4.4), radio and swatch (§4.5; swatch backgrounds as `.mi[data-theme="minimalist"] .mi-swatch { … }` etc.), switch graphic + reduced motion (§4.6), theme rules (§9.1, §9.2), narrow rules incl. `.mi-hand-section { display: none; }` (§10) |
+| `css/menu.css` (new) | `.menu-wrap`, `.menu-button` + states (§3.2), `.app-menu`, `[hidden]`, `@keyframes menu-in`, reduced motion (§4.2), sections/headings (§4.3), `.mi*` incl. disabled rules of §8.5 — **no item opacity; children 0.38; focused hint 0.3** (§4.4), radio and swatch (§4.5; swatch backgrounds as `.mi[data-theme="minimalist"] .mi-swatch { … }` etc.), switch graphic + reduced motion (§4.6), theme rules (§9.1, §9.2), narrow rules incl. `#mi-hand { display: none; }` (§10; A2, was `.mi-hand-section`) |
 | `css/grid.css` | Add `.next-game` rules (§5.2, §9.3); `.sudoku-grid:focus { outline: none; }`, `.sudoku-grid:focus-visible` (§8.2); Coffee `#difficulty-select:focus` and `.sudoku-grid:focus-visible` → `#c9a97a` (§8.2, §8.3) |
 | `css/controls.css` | Remove `.numpad-utils`, `.numpad-bottom-row1`, `.numpad-undo-row`, `.action-row`, `#btn-share`, all `#theme-select` rules, all `.hand-switch*` rules (incl. theme, reduced-motion and narrow variants). Add `.numpad-tools`, `::before`, `.tool-group`, `.tool-group .btn` (§6.2). Add Coffee focus rules for `.numpad .btn:focus-visible` and `.next-game .btn-new:focus-visible` (§8.3) |
 | `css/stats.css` | Add `.modal.modal-stats`, `.modal-stats h2`, `.modal-stats .stats-panel` (§7). Remove `.stats-heading` and its Terminal variant |
@@ -942,6 +1001,10 @@ text), all covered by the form-control guard; none is `contenteditable`. Elsewhe
 panel M opens the menu: the inspector list's keydown handler stops propagation only for
 the keys it uses, and focus leaving the panel closes nothing there. Dev confirmations use
 `dialog.js`, so `modalOpen` covers them. `scripts/devdrive*` and the capture tool press no M.
+
+**A2:** no change. The setting dispatches nothing, and no dev tool reads
+the keys. `scripts/visual-smoke.js` presses `c` to start a coach session; it runs with the
+default (on), so it is unaffected.
 
 ---
 
@@ -996,13 +1059,32 @@ No existing assertion breaks; no test anywhere asserts that M does nothing outsi
 
 | Test | Effect | Update |
 |---|---|---|
-| `ui-menu.test.js` `makeMenuRig` | `modalOpen` hook is required | Add `modalOpen` (settable, default false); add `aria-keyshortcuts="M"` to the rig markup to match `index.html` |
+| `ui-menu.test.js` `makeMenuRig` | `modalOpen` hook is required | Add `modalOpen` (settable, default false); add `aria-keyshortcuts="M"` to the rig markup to match `index.html` (removed again by A2, §13.4) |
 | `ui-menu.test.js` MN16 | Still true for its keys (none is M) | None |
 | `ui-menu.test.js` MN40–MN47 | Pass: synthetic keydowns have `repeat: false` | None; add a repeat case |
 | `ui-menu.test.js` MN60 | Passes | Add plain `m` and `M` to `GAME_KEYS` |
 | `ui-dialog.test.js` | — | Add `isOpen` before open, open, after Cancel, after confirm |
 | `integration/menu.test.js` HMI5 | Passes | Optionally add `m` (focus moves to a theme item; menu stays open) |
 | `ui-keyboard.test.js`, coach, dev and capture tests | — | No change; none dispatches M |
+
+### 13.4 Amendment A2
+
+| Test | Breaks because | Update |
+|---|---|---|
+| `ui-menu.test.js` `makeMenuRig` | `letterShortcuts` hook is required (R16); attribute leaves the markup (§3.2) | Add it, settable, default on; drop `aria-keyshortcuts` from the rig |
+| `ui-menu.test.js` MN1, MN30 | A tenth item (R16) | `ITEM_IDS` and roles gain `mi-letters` |
+| MN3, MN4 | One "Settings" group now holds both items | Assert both items; group selected by `.mi-switches` |
+| MN14, MN31–MN33, MN37, MN134 | Last item is Quick keys (R17) | Expect `mi-letters` |
+| MN8, MN15, MN34 | Last narrow item is Quick keys (R17) | Expect `mi-letters`; MN8 and MN34 step back to Mountain to keep proving Left-handed is skipped |
+| MN110, HMI4 | Focus moves to the last visible item (R17) | Expect `mi-letters`; reach Left-handed by `ArrowUp` from End |
+| MN113, MN114 | `End` no longer lands on Left-handed | Same approach |
+| HMI3 | Last item at both widths (R17); group stays shown | Check `#mi-hand` and `#mi-letters` display; reach Left-handed by `ArrowUp` |
+| HMI18, SYS7 | `End` no longer lands on Left-handed | `l` type-ahead or `ArrowUp` |
+| HMS1 | `ArrowUp` opens on Quick keys | One more `ArrowUp` |
+| HMI25 | Attribute no longer in `index.html` (§3.2) | Source: no element has it; after mount: only `#menu-button` |
+| SYS8, SYS10, HMS2, SHR35 | `.mi-hand-section` is gone | Select `#mi-hand` / `.mi-switches` |
+| `ui-keyboard.test.js`, coach tests | — | Pass unchanged; add off cases |
+| `arch.test.js` | — | Add `letterShortcuts.js` to `UI_MODULES` |
 
 ---
 
@@ -1026,7 +1108,7 @@ Existing Mocha/Chai/Playwright/c8 pipeline; no runner changes. New file
 
 **Needs integration (real `index.html` in a sized iframe):**
 - CSS-dependent behavior: grid layout alignment (pad top = grid top, both hands; vspec
-  §2.2), `.mi-hand-section` hidden ≤720px, menu within viewport at narrow widths, the
+  §2.2), `#mi-hand` hidden ≤720px, menu within viewport at narrow widths, the
   menu overlaying `main` (`header` z-index).
 - End-to-end focus flows: Reset confirm → grid; New Puzzle load → grid (keyboard and
   pointer); win → New Puzzle with the menu open; programmatic confirmation over an open
@@ -1066,7 +1148,8 @@ because it is unit-testable directly.
   cell (selection kept, menu open, `#mi-stats` focused); in an active coach session with a
   focused coached cell (session object unchanged); before the first puzzle, while
   generating, and after a win (after the banner's frame moves focus to New Puzzle); from
-  the Difficulty selector (untouched). `#menu-button` has `aria-keyshortcuts="M"`.
+  the Difficulty selector (untouched). `#menu-button` has `aria-keyshortcuts="M"` once mounted
+  (A2: not in the source).
 - A real M in the Difficulty selector lets the browser's own type-select choose Medium,
   which starts a new puzzle. That is the control keeping its key; synthetic events do not
   trigger it.
@@ -1107,6 +1190,9 @@ because it is unit-testable directly.
 
 Steps 2 and 3 must land together: with the hook missing, M throws in `_onShortcut`.
 
+**A2 sequence:** `letterShortcuts.js` + tests; `keyboard.js`, `coach.js` gates; `menu.js` +
+`menu.css` + rig; `main.js`; test updates (§13.4); docs.
+
 ---
 
 ## 16. Performance
@@ -1114,7 +1200,7 @@ Steps 2 and 3 must land together: with the hook missing, M throws in `_onShortcu
 Nothing approaches the 1 s budget. Opening the menu is one attribute change plus a
 0.12 s CSS animation; theme and handedness changes are as today (class/attribute swap);
 the Statistics dialog toggles a class over a 9-row table rendered ahead of time. The
-grid layout swap is a single reflow. Type-ahead scans ≤ 9 items.
+grid layout swap is a single reflow. Type-ahead scans ≤ 10 items (A2).
 
 ---
 

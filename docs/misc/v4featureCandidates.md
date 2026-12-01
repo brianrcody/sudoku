@@ -134,10 +134,10 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
 `aspec-hamburger-menu.md` §18, `review-hamburger-menu-v3.md`.
 
 - **Single-letter shortcuts and WCAG 2.1.4** (fspec-008 §14 N2): `P`, `C` and `M` cannot be
-  turned off or remapped. **In V4 (decided 2026-11-29):** add an on/off setting, kept
-  simple. To settle in requirements: whether it also covers digits, which 2.1.4 includes
-  and which act on the selected cell wherever focus is; and dropping `aria-keyshortcuts`
-  while off.
+  turned off or remapped. **Implemented 2026-11-29 as amendment A2** (rspec-008 §5,
+  fspec-008 §5.7), reviewed, Product Director UX sign-off 2026-11-30: a "Quick keys"
+  menu setting. Digits stay always on (accepted gap); `aria-keyshortcuts` is dropped while
+  off.
 - **Fixed 2026-11-29. Dialogs did not isolate keys:** clicking the Statistics text moved
   focus to `body`, so Escape did not close it and game keys reached the board; game keys
   also reached the board from the confirmation dialog.
@@ -159,10 +159,12 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
   the §4.2 host checks.
 - **Deployment docs:** `aspec-overview` §9 cites a `deploy.txt` that does not exist; the
   README exclusion list omits `js/tests` and `scripts`.
-- **Full suite run with a new coverage baseline.** The suite last ran in full (3022 passing,
-  0 failing, 8 pending) before the Statistics Enter-repeat guard in `9dbe179`.
+- **Full suite run with a new coverage baseline.** Done 2026-11-29 with A2: 3048 passing,
+  0 failing, 8 pending (`coverage-hamburger-menu-a2.md`). Repeat if code changes before V4 closes.
 - **Screen reader test,** including the menu, `M`, and both dialogs, which can now take
-  focus themselves.
+  focus themselves. Guide: `screen-reader-verification.md`. Product
+  Director pass done 2026-11-30: accepted for V4; improvements are a V5 candidate
+  (`v5featureCandidates.md`).
 - **Doc check:** `next-session.md` (May); `tspec-hamburger-menu` status still says A1 is a
   draft; `fspec-002`, `fspec-003` and `tspec-coach` still say Draft.
 

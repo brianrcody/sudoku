@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unit tests for js/ui/menu.js (MN1–MN137, tspec-hamburger-menu §2.1).
+ * @fileoverview Unit tests for js/ui/menu.js (MN1–MN145, tspec-hamburger-menu §2.1).
  *
  * Every test mounts a fresh rig (§1.2): the static `.menu-wrap` markup of
  * aspec §3.2, outside targets, stub hooks and a fake MediaQueryList. menu.js
@@ -15,7 +15,7 @@ const { makeFakeGameState } = window;
 const ITEM_IDS = [
   'mi-stats', 'mi-share', 'mi-reset',
   'mi-theme-minimalist', 'mi-theme-coffee', 'mi-theme-school', 'mi-theme-terminal', 'mi-theme-mountain',
-  'mi-hand',
+  'mi-hand', 'mi-letters',
 ];
 const THEME_IDS = ITEM_IDS.slice(3, 8);
 
@@ -55,12 +55,12 @@ describe('ui/menu.js', () => {
   let cleanups;
 
   /**
-   * @param {{ puzzle?: ?object, theme?: string, left?: boolean, narrow?: boolean,
+   * @param {{ puzzle?: ?object, theme?: string, left?: boolean, letters?: boolean, narrow?: boolean,
    *           options?: Array, nextFocus?: function, media?: ?object }} [opts]
    *   `media: null` omits `hooks.media`.
    */
   function makeMenuRig({
-    puzzle = PUZZLE, theme = 'minimalist', left = false, narrow = false,
+    puzzle = PUZZLE, theme = 'minimalist', left = false, letters = true, narrow = false,
     options = THEME_OPTIONS, nextFocus, media,
   } = {}) {
     const wrap = document.createElement('div');
@@ -69,7 +69,7 @@ describe('ui/menu.js', () => {
     wrap.innerHTML = `
       <button type="button" class="menu-button" id="menu-button"
               aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu"
-              aria-label="Menu" aria-keyshortcuts="M"></button>
+              aria-label="Menu"></button>
       <div class="app-menu" id="app-menu" role="menu" aria-label="Menu" hidden></div>`;
     const next = document.createElement('select');
     next.id = 't-next';
@@ -85,10 +85,11 @@ describe('ui/menu.js', () => {
     document.body.append(wrap, next, outside, area, sr);
 
     const gs = makeFakeGameState({ puzzle, won: false });
-    const calls = { statistics: [], share: [], reset: [], apply: [], toggle: 0 };
+    const calls = { statistics: [], share: [], reset: [], apply: [], toggle: 0, letters: 0 };
     const record = list => () => list.push({ active: document.activeElement, open: isOpen() });
     let currentTheme = theme;
     let isLeft = left;
+    let lettersOn = letters;
     const themes = {
       options,
       current: () => currentTheme,
@@ -100,6 +101,11 @@ describe('ui/menu.js', () => {
       toggle: () => { calls.toggle++; isLeft = !isLeft; },
       set: v => { isLeft = v; },
     };
+    const letterShortcuts = {
+      isOn: () => lettersOn,
+      toggle: () => { calls.letters++; lettersOn = !lettersOn; },
+      set: v => { lettersOn = v; },
+    };
     const modal = { open: false };
     const fakeMedia = media === undefined ? makeMedia(narrow) : media;
     const hooks = {
@@ -108,6 +114,7 @@ describe('ui/menu.js', () => {
       onReset: record(calls.reset),
       themes,
       hand,
+      letterShortcuts,
       nextFocus: nextFocus ?? (() => next),
       modalOpen: () => modal.open,
     };
@@ -117,7 +124,7 @@ describe('ui/menu.js', () => {
 
     const $ = id => document.getElementById(id);
     rig = {
-      wrap, gs, calls, themes, hand, modal, media: fakeMedia, next, outside, area, sr, $,
+      wrap, gs, calls, themes, hand, letters: letterShortcuts, modal, media: fakeMedia, next, outside, area, sr, $,
       button: $('menu-button'),
       menu: $('app-menu'),
       items: () => [...$('app-menu').querySelectorAll('.mi')],
@@ -159,14 +166,14 @@ describe('ui/menu.js', () => {
   // ── A. Mount and markup ───────────────────────────────────────────────────
 
   describe('mount and markup', () => {
-    it('MN1: renders the nine items in order with ids and roles', () => {
+    it('MN1: renders the ten items in order with ids and roles', () => {
       makeMenuRig();
       const items = rig.items();
       expect(items.map(i => i.id)).to.deep.equal(ITEM_IDS);
       expect(items.map(i => i.getAttribute('role'))).to.deep.equal([
         'menuitem', 'menuitem', 'menuitem',
         'menuitemradio', 'menuitemradio', 'menuitemradio', 'menuitemradio', 'menuitemradio',
-        'menuitemcheckbox',
+        'menuitemcheckbox', 'menuitemcheckbox',
       ]);
       for (const item of items) {
         expect(item.className).to.equal('mi');
@@ -205,9 +212,11 @@ describe('ui/menu.js', () => {
         expect(item.querySelector('.mi-radio').getAttribute('aria-hidden')).to.equal('true');
         expect(item.querySelector('.mi-swatch').getAttribute('aria-hidden')).to.equal('true');
       });
-      const hand = rig.$('mi-hand');
-      expect(hand.querySelector('.mi-label').textContent).to.equal('Left-handed');
-      expect(hand.querySelector('.mi-switch-track').getAttribute('aria-hidden')).to.equal('true');
+      for (const [id, label] of [['mi-hand', 'Left-handed'], ['mi-letters', 'Quick keys']]) {
+        expect(rig.$(id).hasAttribute('aria-label'), id).to.be.false;
+        expect(rig.$(id).querySelector('.mi-label').textContent).to.equal(label);
+        expect(rig.$(id).querySelector('.mi-switch-track').getAttribute('aria-hidden')).to.equal('true');
+      }
     });
 
     it('MN4: sections are groups labelled by their headings, headings hidden', () => {
@@ -216,14 +225,15 @@ describe('ui/menu.js', () => {
         .map(id => rig.$(id).textContent).join(' ');
       const gameGroup = rig.$('mi-stats').parentElement;
       const themeGroup = rig.$('mi-theme-minimalist').parentElement;
-      const handGroup = rig.menu.querySelector('.mi-hand-section');
+      const switchGroup = rig.menu.querySelector('.mi-switches');
 
       expect(gameGroup.getAttribute('role')).to.equal('group');
       expect(gameGroup.getAttribute('aria-labelledby')).to.equal('mh-game');
       expect(themeGroup.getAttribute('role')).to.equal('group');
       expect(themeGroup.getAttribute('aria-labelledby')).to.equal('mh-settings mh-theme');
-      expect(handGroup.getAttribute('role')).to.equal('group');
-      expect(handGroup.getAttribute('aria-labelledby')).to.equal('mh-settings');
+      expect(switchGroup.getAttribute('role')).to.equal('group');
+      expect(switchGroup.getAttribute('aria-labelledby')).to.equal('mh-settings');
+      expect([...switchGroup.children].map(el => el.id)).to.deep.equal(['mi-hand', 'mi-letters']);
 
       for (const [id, text] of [['mh-game', 'Game'], ['mh-settings', 'Settings'], ['mh-theme', 'Theme']]) {
         expect(rig.$(id).textContent).to.equal(text);
@@ -235,7 +245,7 @@ describe('ui/menu.js', () => {
 
       expect(nameOf(gameGroup)).to.equal('Game');
       expect(nameOf(themeGroup)).to.equal('Settings Theme');
-      expect(nameOf(handGroup)).to.equal('Settings');
+      expect(nameOf(switchGroup)).to.equal('Settings');
     });
 
     it('MN5: labels are inserted as text, never HTML', () => {
@@ -269,6 +279,7 @@ describe('ui/menu.js', () => {
       key(rig.button, 'ArrowUp');
 
       expect(queries).to.deep.equal([NARROW_QUERY]);
+      key(active(), 'ArrowUp');   // past the hidden Left-handed
       expect(active()).to.equal(rig.$('mi-theme-mountain'));
     });
 
@@ -308,14 +319,14 @@ describe('ui/menu.js', () => {
     it('MN14: ArrowUp on the closed button opens on the last item (wide)', () => {
       makeMenuRig({ narrow: false });
       const e = key(rig.button, 'ArrowUp');
-      expect(active()).to.equal(rig.$('mi-hand'));
+      expect(active()).to.equal(rig.$('mi-letters'));
       expect(e.defaultPrevented).to.be.true;
     });
 
-    it('MN15: ArrowUp on the closed button opens on Mountain (narrow)', () => {
+    it('MN15: ArrowUp on the closed button opens on Quick keys (narrow)', () => {
       makeMenuRig({ narrow: true });
       key(rig.button, 'ArrowUp');
-      expect(active()).to.equal(rig.$('mi-theme-mountain'));
+      expect(active()).to.equal(rig.$('mi-letters'));
     });
 
     it('MN16: other keys on the closed button bubble untouched', () => {
@@ -440,7 +451,7 @@ describe('ui/menu.js', () => {
     it('MN31: ArrowDown wraps from the last item to the first', () => {
       makeMenuRig();
       openByClick();
-      focusOn('mi-hand');
+      focusOn('mi-letters');
       key(active(), 'ArrowDown');
       expect(active()).to.equal(rig.$('mi-stats'));
     });
@@ -453,7 +464,7 @@ describe('ui/menu.js', () => {
       expect(active()).to.equal(rig.$('mi-share'));
       focusOn('mi-stats');
       key(active(), 'ArrowUp');
-      expect(active()).to.equal(rig.$('mi-hand'));
+      expect(active()).to.equal(rig.$('mi-letters'));
     });
 
     it('MN33: Home and End go to the first and last visible items (wide)', () => {
@@ -461,7 +472,7 @@ describe('ui/menu.js', () => {
       openByClick();
       focusOn('mi-theme-school');
       const end = key(active(), 'End');
-      expect(active()).to.equal(rig.$('mi-hand'));
+      expect(active()).to.equal(rig.$('mi-letters'));
       const home = key(active(), 'Home');
       expect(active()).to.equal(rig.$('mi-stats'));
       expect(end.defaultPrevented).to.be.true;
@@ -475,11 +486,15 @@ describe('ui/menu.js', () => {
       hand.addEventListener('focus', () => { handFocused = true; });
       openByClick();
       key(active(), 'End');
-      expect(active()).to.equal(rig.$('mi-theme-mountain'));
+      expect(active()).to.equal(rig.$('mi-letters'));
       key(active(), 'ArrowDown');
       expect(active()).to.equal(rig.$('mi-stats'));
       key(active(), 'ArrowUp');
+      expect(active()).to.equal(rig.$('mi-letters'));
+      key(active(), 'ArrowUp');
       expect(active()).to.equal(rig.$('mi-theme-mountain'));
+      key(active(), 'ArrowDown');
+      expect(active()).to.equal(rig.$('mi-letters'));
       expect(handFocused).to.be.false;
     });
 
@@ -508,9 +523,9 @@ describe('ui/menu.js', () => {
       makeMenuRig();
       openByClick();
       key(active(), 'ArrowUp');
-      expect(active()).to.equal(rig.$('mi-hand'));
+      expect(active()).to.equal(rig.$('mi-letters'));
       expect(rig.$('mi-stats').getAttribute('tabindex')).to.equal('-1');
-      expect(tabStops()).to.deep.equal([rig.$('mi-hand')]);
+      expect(tabStops()).to.deep.equal([rig.$('mi-letters')]);
     });
   });
 
@@ -869,6 +884,83 @@ describe('ui/menu.js', () => {
     });
   });
 
+  // ── N. Quick keys (A2) ──────────────────────────────────────────────
+
+  describe('quick keys', () => {
+    const checked = () => rig.$('mi-letters').getAttribute('aria-checked');
+    const advertised = () => rig.button.getAttribute('aria-keyshortcuts');
+
+    it('MN138: Quick keys reflects the setting, resynced on open', () => {
+      makeMenuRig({ letters: false });
+      openByClick();
+      expect(checked()).to.equal('false');
+      close();
+      rig.letters.set(true);
+      openByClick();
+      expect(checked()).to.equal('true');
+    });
+
+    it('MN139: Quick keys toggles at once; menu stays', () => {
+      makeMenuRig();
+      openByClick();
+      expect([checked(), advertised()]).to.deep.equal(['true', 'M']);
+      focusOn('mi-letters');
+      const acts = [
+        () => key(active(), 'Enter'),
+        () => key(active(), ' '),
+        () => rig.$('mi-letters').click(),
+      ];
+      const seen = acts.map(act => { act(); return [checked(), advertised()]; });
+      expect(seen).to.deep.equal([['false', null], ['true', 'M'], ['false', null]]);
+      expect(rig.calls.letters).to.equal(3);
+      expect(rig.calls.toggle).to.equal(0);
+      expect(rig.calls.apply).to.be.empty;
+      expect(isOpen()).to.be.true;
+      expect(active()).to.equal(rig.$('mi-letters'));
+    });
+
+    for (const [letters, expected] of [[false, null], [true, 'M']]) {
+      it(`MN140: aria-keyshortcuts at mount is ${expected} with the setting ${letters ? 'on' : 'off'}`, () => {
+        makeMenuRig({ letters });
+        expect(advertised()).to.equal(expected);
+      });
+    }
+
+    it('MN142: type-ahead is unaffected while off', () => {
+      makeMenuRig({ letters: false });
+      openByClick();
+      for (const [k, id] of [['m', 'mi-theme-minimalist'], ['c', 'mi-theme-coffee'], ['p', 'mi-theme-coffee']]) {
+        const e = key(active(), k);
+        expect(active(), k).to.equal(rig.$(id));
+        expect(e.defaultPrevented, k).to.be.true;
+      }
+    });
+
+    for (const { width, narrow, steps } of [
+      { width: 'wide', narrow: false, steps: [['q', 'mi-letters'], ['l', 'mi-hand'], ['l', 'mi-hand']] },
+      { width: 'narrow', narrow: true, steps: [['q', 'mi-letters'], ['q', 'mi-letters']] },
+    ]) {
+      it(`MN143: ${width}: Q reaches Quick keys`, () => {
+        makeMenuRig({ narrow });
+        openByClick();
+        for (const [k, id] of steps) {
+          const e = key(active(), k);
+          expect(active(), k).to.equal(rig.$(id));
+          expect(e.defaultPrevented, k).to.be.true;
+        }
+      });
+    }
+
+    it('MN145: narrowing with focus on Quick keys leaves it', () => {
+      makeMenuRig();
+      openByClick();
+      key(active(), 'End');
+      rig.media.flip(true);
+      expect(active()).to.equal(rig.$('mi-letters'));
+      expect(tabStops()).to.deep.equal([rig.$('mi-letters')]);
+    });
+  });
+
   // ── J. Live updates ───────────────────────────────────────────────────────
 
   describe('live updates', () => {
@@ -1017,13 +1109,15 @@ describe('ui/menu.js', () => {
   // ── L. Breakpoint crossing and native focus ───────────────────────────────
 
   describe('breakpoint crossing and native focus', () => {
-    it('MN110: narrowing while Left-handed has focus moves focus to Mountain', async () => {
+    it('MN110: narrowing while Left-handed has focus moves focus to Quick keys', async () => {
       makeMenuRig({ narrow: false });
       openByClick();
       key(active(), 'End');
+      key(active(), 'ArrowUp');
+      expect(active()).to.equal(rig.$('mi-hand'));
       rig.media.flip(true);
-      expect(active()).to.equal(rig.$('mi-theme-mountain'));
-      expect(rig.$('mi-theme-mountain').getAttribute('tabindex')).to.equal('0');
+      expect(active()).to.equal(rig.$('mi-letters'));
+      expect(rig.$('mi-letters').getAttribute('tabindex')).to.equal('0');
       expect(rig.$('mi-hand').getAttribute('tabindex')).to.equal('-1');
       expect(isOpen()).to.be.true;
       await new Promise(r => requestAnimationFrame(r));
@@ -1050,6 +1144,7 @@ describe('ui/menu.js', () => {
       makeMenuRig({ narrow: false });
       openByClick();
       key(active(), 'End');
+      key(active(), 'ArrowUp');
       rig.media.flip(false);
       expect(active()).to.equal(rig.$('mi-hand'));
     });
@@ -1059,6 +1154,7 @@ describe('ui/menu.js', () => {
       openByClick();
       rig.media.flip(false);
       key(active(), 'End');
+      key(active(), 'ArrowUp');
       expect(active()).to.equal(rig.$('mi-hand'));
     });
 
@@ -1297,7 +1393,7 @@ describe('ui/menu.js', () => {
     it('MN134: arrows and End still repeat', () => {
       makeMenuRig();
       openByClick();
-      for (const [k, id] of [['ArrowDown', 'mi-share'], ['ArrowDown', 'mi-reset'], ['End', 'mi-hand']]) {
+      for (const [k, id] of [['ArrowDown', 'mi-share'], ['ArrowDown', 'mi-reset'], ['End', 'mi-letters']]) {
         key(active(), k, { repeat: true });
         expect(active(), k).to.equal(rig.$(id));
       }
@@ -1314,6 +1410,30 @@ describe('ui/menu.js', () => {
       }
       key(active(), 'Enter');
       expect(isOpen()).to.be.false;
+    });
+
+    // ── Quick keys (A2) ───────────────────────────────────────────────
+
+    it('MN141: m is ignored while quick keys are off', () => {
+      makeMenuRig({ letters: false });
+      blurAll();
+      for (const k of ['m', 'M']) expectIgnored(document.body, k, {}, `${k} from body`);
+      rig.outside.focus();
+      expectIgnored(active(), 'm', {}, 'outside button');
+      rig.button.focus();
+      expectIgnored(active(), 'm', {}, 'menu button');
+      rig.letters.set(true);
+      expectControlOpens();
+    });
+
+    it('MN144: m is ignored while off with the menu open and focus on body', () => {
+      makeMenuRig({ letters: false });
+      openByClick();
+      blurAll();
+      const e = key(document.body, 'm');
+      expect(isOpen()).to.be.true;
+      expect(active()).to.equal(document.body);
+      expect(e.defaultPrevented).to.be.false;
     });
 
     it('MN135: m with the menu open and focus on body goes to the first item', () => {

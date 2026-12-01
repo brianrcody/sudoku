@@ -238,7 +238,7 @@ body.theme-terminal .mi-swatch { border-radius: 0; }
 .mi[data-theme="terminal"] .mi-swatch   { background: linear-gradient(135deg, #0d0d0d 55%, #39ff14 55%); }
 .mi[data-theme="mountain"] .mi-swatch   { background: linear-gradient(135deg, #1a3a52 55%, #d4e8f5 55%); }
 
-/* Left-handed item: switch graphic, the vspec-004 track and thumb on the menu surface. */
+/* Switch items (Left-handed, Quick keys): switch graphic, the vspec-004 track and thumb on the menu surface. */
 .mi-switch-track {
   position: relative;
   flex-shrink: 0;
@@ -281,8 +281,8 @@ body.theme-terminal .mi[aria-checked="true"] .mi-switch-thumb { background: #000
 
 /* ── Narrow (≤720px) ──────────────────────────────────────────────────── */
 @media (max-width: 720px) {
-  /* R6: Left-handed and its "Settings" group are hidden from all users. */
-  .mi-hand-section { display: none; }
+  /* R6: Left-handed is hidden from all users; Quick keys stays (R17). */
+  #mi-hand { display: none; }
 
   .app-menu {
     width: min(300px, calc(100vw - 24px));

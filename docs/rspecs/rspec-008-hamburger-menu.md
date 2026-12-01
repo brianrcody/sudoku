@@ -1,7 +1,7 @@
 # Requirements Spec: Hamburger Menu and Control Consolidation
 **ID:** rspec-008-hamburger-menu
 **Status:** Approved (Product Director decisions captured 2026-11-27)
-**Date:** 2026-11-27
+**Date:** 2026-11-27 (amended 2026-11-29, A2: §5)
 **Author:** Orchestrator (from Product Director direction)
 **Source:** `docs/misc/v4featureCandidates.md` — Tier 1, "Hamburger Menu UI Consolidation"
 (scope widened by the Product Director, 2026-11-27)
@@ -121,3 +121,42 @@ which are about 1.5:1 today. Scope added 2026-11-27.
 
 **Q1. The statistics panel.** Resolved 2026-11-27: move it to a dialog opened from the
 menu (R7). This was Option B in the exploratory mockup.
+
+## 5. Amendment A2: Quick Keys Setting (2026-11-29)
+
+Closes fspec-008 §14 N2 (WCAG 2.1.4) for `P`, `C` and `M`. Speech-input users, and players
+who press keys by accident, need a way to turn these shortcuts off.
+
+A1 (the `M` shortcut, 2026-11-28) is specified in fspec-008 only.
+
+**R16.** The menu's Settings section has an on/off item labelled "Quick keys" (renamed from
+"Letter shortcuts" by the Product Director, 2026-11-29). It is
+on by default and follows the Left-handed item's pattern: same control style, the menu
+stays open when it is toggled, the change takes effect at once and is announced, and the
+choice persists across visits. A missing or unrecognized saved value means on.
+
+**R17.** The item is shown at every viewport width, unlike Left-handed (R6), because
+browser zoom on a desktop also produces the narrow layout. It comes after Left-handed.
+
+**R18.** While off, `P` (pen/pencil), `C` (Coach) and the page-wide `M` (open menu) do
+nothing and are left to the browser. The buttons for all three actions are unaffected.
+
+**R19.** While off, `aria-keyshortcuts` is absent from the menu button, so assistive
+technology does not advertise a disabled key. Turning the setting on restores it.
+
+**R20.** The setting does not affect digits, arrows, Home, Backspace/Delete, Escape,
+Ctrl/Cmd+Z, or type-ahead inside the open menu (including `M`, `P` and `C` as type-ahead
+characters).
+
+**Accepted gap (Product Director, 2026-11-29).** Digits stay always on: they are the
+primary input for play, comparable to typing into a text field. They act on the selected
+cell even when focus is outside the grid, so WCAG 2.1.4's "active only on focus" exception
+does not cover that case, and the site does not claim strict conformance to 2.1.4.
+Requiring grid focus was considered and rejected: it breaks working keyboard flows (Tab to
+a tool button, press Space, type a digit) for little practical gain.
+
+**Out of scope for A2:** remapping shortcuts, per-shortcut switches, any change to digit
+handling or to grid focus.
+
+**Process (Product Director, 2026-11-29).** Uber Developer run with no mockup (the Product
+Director approves the real UI in the browser), followed by an independent Reviewer pass.

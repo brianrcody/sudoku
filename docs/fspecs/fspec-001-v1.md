@@ -203,6 +203,9 @@ Shortcuts ignore any key held with Ctrl, Cmd or Alt, which stays with the browse
 (Ctrl+P prints, Alt+Left goes back). The exceptions are Ctrl/Cmd+Z, and Escape, which
 closes a dialog either way. Shift does not block `P`, `C` or `M`.
 
+The menu's Quick keys setting turns `P`, `C` and `M` off; every other key is
+unaffected (fspec-008 §5.7).
+
 While a confirmation dialog is open, keys pressed in it never reach the game.
 
 If no cell is currently selected, digit keys (1–9), Backspace, and Delete have no effect.

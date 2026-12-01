@@ -206,7 +206,7 @@ Global `keydown` handler on `document`.
 | 1–9 | `PEN_ENTER { digit }` or `PENCIL_TOGGLE { digit }` | Based on `state.activeMode`; no-op if no cell selected or selected cell is a given |
 | Backspace / Delete | `ERASE` | No-op if no cell selected |
 | Arrow keys | `ARROW_NAV { direction }` | Only when focus is inside `.sudoku-grid` OR `state.selected !== null`; can land on given cells |
-| P / p | `TOGGLE_MODE` | Only when focus is not in an `input`, `select`, or `textarea` |
+| P / p | `TOGGLE_MODE` | Only when focus is not in an `input`, `select`, or `textarea`, and quick keys are on |
 | Home | `SELECT_FIRST_CELL` | Always focuses index 0 (row 1, col 1), regardless of given status; same focus guard as P |
 | Escape | Close dialog | Dismissed via `dialog.close()` |
 
@@ -215,6 +215,8 @@ Keys held with Ctrl, Meta or Alt are ignored here, in `grid.js` (cell arrows) an
 > **Note:** The `C / c` keyboard shortcut (invoke Coach) is handled in `coach.js`, not `keyboard.js`. Its focus guard is identical to the P-guard above. See `aspec-coach-ui.md` §6.5.
 
 > **Note:** The `M / m` keyboard shortcut (open the menu) is handled in `menu.js`, not `keyboard.js`. See `aspec-hamburger-menu.md` §4.12.
+
+> **Note:** P, C and M are off while the Quick keys setting is off (`letterShortcuts.js`). See `aspec-hamburger-menu.md` §4.13.
 
 ---
 

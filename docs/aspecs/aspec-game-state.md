@@ -44,7 +44,7 @@
 Strict order — no step may be reordered:
 
 1. (Inline head script from `aspec-themes.md` §3 has already set the body theme class — and `<html data-hand>` per `aspec-left-hand.md` §5 — before this module runs.)
-2. `initTheme()` — reconcile cookie with `classList` in case of drift between inline script and module load. Then `initHandedness()` (`aspec-left-hand.md` §4) — same reconciliation for the handedness cookie.
+2. `initTheme()` — reconcile cookie with `classList` in case of drift between inline script and module load. Then `initHandedness()` (`aspec-left-hand.md` §4) — same reconciliation for the handedness cookie. Then `initLetterShortcuts()` (`aspec-hamburger-menu.md` §4.13) — loads the Quick keys cookie.
 3. Import the `cookieStatsStore` singleton (named export from `providers/cookieStatsStore.js`), then `createStatsProvider(cookieStatsStore)` and `createStatistics(provider)`; `await stats.init()` — so the stats panel renders with real values on first paint.
 4. Assemble `puzzleProvider` from named imports: `{ requestPuzzle, peekReady, primeNext }` (from `providers/puzzleProvider.js`). No constructor call.
 5. Assemble `hintProvider` from named imports: `{ nextHint }` (from `providers/hintProvider.js`). No constructor call.
