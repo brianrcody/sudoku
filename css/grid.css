@@ -476,7 +476,7 @@ body.theme-terminal .win-banner .win-title {
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────── */
-@media (max-width: 720px) {
+@media (max-width: 780px) {
   .sudoku-grid {
     width: min(calc(100vw - 32px), 414px);
     height: min(calc(100vw - 32px), 414px);

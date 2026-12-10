@@ -84,8 +84,8 @@ confirm button labelled "Load Puzzle".
 
 | Width | Share button | Notice |
 |---|---|---|
-| > 720px | Second row of the action row in the control panel | 414px under the board |
-| ≤ 720px | Same, panel stacked under the board | `max-width: 100%` of the board column |
+| > 780px | Second row of the action row in the control panel | 414px under the board |
+| ≤ 780px | Same, panel stacked under the board | `max-width: 100%` of the board column |
 | ≤ 375px | Same | Shrinks with the column |
 
 Nothing in this feature is conditional on `data-hand`.

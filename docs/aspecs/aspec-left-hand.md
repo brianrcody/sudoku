@@ -152,21 +152,21 @@ module loads before any user interaction is possible.
 Exactly as approved in the mockup's "NEW for left-hand layout" block (vspec §§1–5):
 
 **`base.css`** — after the header section add `.header-controls`; after the game-area
-layout section and **before** the mobile `@media (max-width: 720px)` block add:
+layout section and **before** the mobile `@media (max-width: 780px)` block add:
 
 ```css
-@media not all and (max-width: 720px) {
+@media not all and (max-width: 780px) {
   html[data-hand="left"] .game-area { flex-direction: row-reverse; }
 }
 ```
 
 The media query is the exact complement of the mobile breakpoint, so the higher-specificity
 swap rule can never override the mobile `flex-direction: column` (no fractional-width gap
-between `720px` and `721px`).
+between `780px` and `781px`).
 
 **`controls.css`** — a new "Handedness switch (vspec-004)" section after the theme
 selector section, containing the switch rules, per-theme overrides, reduced-motion block,
-and its own `@media (max-width: 720px) { .hand-switch { display: none; } }`. The theme
+and its own `@media (max-width: 780px) { .hand-switch { display: none; } }`. The theme
 selector focus fix goes in the existing theme-selector section:
 
 ```css

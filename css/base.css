@@ -192,7 +192,7 @@ body.theme-terminal main {
    the grid's top edge. DOM, reading and Tab order are untouched. Left-hand mode
    swaps the two grid columns. The query is the exact complement of the mobile
    breakpoint below, so these rules never override the stacked layout. */
-@media not all and (max-width: 720px) {
+@media not all and (max-width: 780px) {
   .game-area {
     display: grid;
     grid-template-columns: auto auto;
@@ -212,7 +212,7 @@ body.theme-terminal main {
 }
 
 /* ── Responsive: mobile ───────────────────────────────────────────────── */
-@media (max-width: 720px) {
+@media (max-width: 780px) {
   header {
     padding: 12px 16px;
   }

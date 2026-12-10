@@ -42,10 +42,14 @@ the visuals.
 the app already uses for that theme (vspec-004 §2.4 header tones). A theme added later
 inherits everything in §§3–8 through its tokens. §9 lists the only per-theme rules.
 
-**Breakpoint.** *Narrow* is `@media (max-width: 720px)`. *Wide* is
-`@media not all and (max-width: 720px)`, its exact complement (vspec-004 §3). The
+**Breakpoint.** *Narrow* is `@media (max-width: 780px)`. *Wide* is
+`@media not all and (max-width: 780px)`, its exact complement (vspec-004 §3). The
 mockup expresses both as container queries on a mock frame (`@container app`, `cqw`);
-the app keeps media queries and `vw`.
+the app keeps media queries and `vw`. The breakpoint was 720px until 2026-12-10. The
+Digital Terminal theme's uppercase, letter-spaced labels need a 292px control column,
+against 232px in the other themes, and that only fits beside the board from about 770px
+up. Below that the column was squeezed and the tool groups ran into the divider. The
+Product Director chose one global breakpoint over a theme-specific one.
 
 **Provenance.** *[v3]* marks a value taken verbatim from the approved mockup. *[R15]*
 marks a value added by this spec after approval, to meet rspec-008 R15; it is not in the
@@ -70,14 +74,14 @@ footer
 
 DOM order is reading and Tab order (fspec-008 §2). No layout rule below reorders it.
 
-### 2.2 Wide (> 720px) [v3]
+### 2.2 Wide (> 780px) [v3]
 
 `.game-area` is a two-column CSS grid. `.left-col` is `display: contents`, so each
 board-column child becomes a row of column 1. The control column is placed in the grid's
 row, so **the number pad's top edge is the grid's top edge**, whatever the cluster's height.
 
 ```css
-@media not all and (max-width: 720px) {
+@media not all and (max-width: 780px) {
   .game-area {
     display: grid;
     grid-template-columns: auto auto;
@@ -115,7 +119,7 @@ matches v2 to 0.1px, and only the pad moves, by 48px (34px cluster + 14px gap). 
 30px Difficulty label injected to simulate a font change, the grid moved to 145px and the
 pad followed (Δ 0).
 
-### 2.3 Narrow (≤ 720px)
+### 2.3 Narrow (≤ 780px)
 
 Unchanged from vspec-001 §8.2: `.game-area` is a flex column (`align-items: center`,
 `gap: 18px`), `.left-col` a centred flex column, and `.right-col` `width: 100%`,
@@ -357,13 +361,15 @@ The buttons keep their classes, labels, badge, accessible names and states (vspe
 ### 6.2 Grouping: spacing and a hairline, no visible heading [v3]
 
 The two columns read as two groups through a gutter 14px wide against 6px between
-buttons, with a 1px rule centred in it. There is no visible group label (fspec-008
+buttons, with a 1px rule centred in it. The rule is drawn from the second group, 7px
+to its left, so it stays centred in the real gutter even if a long label makes the two
+columns unequal. (Until 2026-12-10 it sat at `left: 50%` of the block, and unequal columns
+put it over the Corrections group.) There is no visible group label (fspec-008
 §7.3). The block sits 12px from the digits and from Check (the pad's 8px gap plus a 4px
 margin), so it reads as one unit with two halves.
 
 ```css
 .numpad-tools {
-  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: repeat(3, auto);
@@ -371,22 +377,25 @@ margin), so it reads as one unit with two halves.
   row-gap: 6px;
   margin: 4px 0;
 }
-.numpad-tools::before {               /* divider */
-  content: "";
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 50%;
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--border);
-  pointer-events: none;
-}
 .tool-group {
   display: grid;
   grid-row: 1 / -1;
   grid-template-rows: subgrid;        /* rows shared across both columns */
   row-gap: 6px;
+}
+.tool-group + .tool-group {
+  position: relative;
+}
+.tool-group + .tool-group::before {   /* divider: centre of the 14px gutter */
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -7px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--border);
+  pointer-events: none;
 }
 .tool-group .btn {
   padding-left: 6px;                  /* was 8px; approved */
@@ -621,7 +630,7 @@ No per-theme rules. The existing `.btn` and `.modal` theme rules apply.
 
 ---
 
-## 10. Narrow Viewports (≤ 720px)
+## 10. Narrow Viewports (≤ 780px)
 
 | Element | Rule |
 |---|---|
@@ -673,8 +682,8 @@ Mockup provenance: the v3 file copies these stylesheets as they stood at `dd1241
 | Change | Rules |
 |---|---|
 | Remove | `.header-controls`; `.theme-control`, `.theme-control label`, `body.theme-mountain .theme-control`, `body.theme-coffee .theme-control` |
-| Remove | `@media not all and (max-width: 720px) { html[data-hand="left"] .game-area { flex-direction: row-reverse; } }` (replaced by §2.2) |
-| Keep | `.game-area`, `.left-col`, `.right-col` base flex rules and the `@media (max-width: 720px)` block. They are the narrow model and the fallback |
+| Remove | `@media not all and (max-width: 780px) { html[data-hand="left"] .game-area { flex-direction: row-reverse; } }` (replaced by §2.2) |
+| Keep | `.game-area`, `.left-col`, `.right-col` base flex rules and the `@media (max-width: 780px)` block. They are the narrow model and the fallback |
 | Add | §2.2 wide grid block |
 | Add | `header { position: relative; z-index: 50; }`; `.menu-wrap`; `.menu-button` and states (§3.2) |
 | Add | `.app-menu`, `@keyframes menu-in`, `.menu-section`, `.menu-heading`, `.menu-subheading`, `.mi*` (§4), including the disabled item rules of §8.5 (no item `opacity`; children 0.38; focused hint 0.3); theme rules §9.1–9.2; narrow rules §10. A separate `css/menu.css` is equally acceptable (Architect's call) |
@@ -694,7 +703,7 @@ Mockup provenance: the v3 file copies these stylesheets as they stood at `dd1241
 | Remove | `.numpad-utils`, `.numpad-bottom-row1`, `.numpad-undo-row` |
 | Remove | `.action-row`, `#btn-share` |
 | Remove | `#theme-select` and all its theme and focus variants (`body.theme-* #theme-select`, `.theme-control #theme-select`, `:focus` overrides) |
-| Remove | `.hand-switch`, `.hand-switch-track`, `.hand-switch-thumb` and all their state, theme, reduced-motion and `@media (max-width: 720px)` rules |
+| Remove | `.hand-switch`, `.hand-switch-track`, `.hand-switch-thumb` and all their state, theme, reduced-motion and `@media (max-width: 780px)` rules |
 | Keep | `.numpad`, `.numpad-digits`, `.numpad-bottom-row2`, `.btn*` and the rest unchanged |
 | Add | `.numpad-tools`, `.numpad-tools::before`, `.tool-group`, `.tool-group .btn` (§6.2) |
 | Add | Coffee focus rules for `.numpad .btn` and `.next-game .btn-new` (§8.3). These may sit with the menu rules instead |
@@ -731,7 +740,7 @@ No change.
 | vspec-004 §1 Header Arrangement | `.header-controls` with switch and theme control | Removed; menu button only |
 | vspec-004 §2 Handedness Switch | Header `role="switch"` button | Menu item with the same track and thumb graphic (§4.6); header overrides §2.4 dropped |
 | vspec-004 §3 Layout Swap | `flex-direction: row-reverse` | `grid-column` swap (§2.2) |
-| vspec-004 §4 Responsive | Switch `display: none` at ≤720px | `#mi-hand` `display: none` at ≤720px (§10, A2) |
+| vspec-004 §4 Responsive | Switch `display: none` at ≤780px | `#mi-hand` `display: none` at ≤780px (§10, A2) |
 | vspec-004 §5 Theme Selector Focus Fix | Coffee/Mountain theme-select outline | Removed with the selector; same tones now on the menu button (§9.1) |
 | vspec-006 §2 Share Button | Full-width third row of the action row | "Share puzzle" menu item with "Copy link" hint (§4.4) |
 | vspec-006 §6 Responsive and Handedness | Share in the control panel | Share in the menu at every width |

@@ -3,7 +3,7 @@
  * (index.html) in an iframe: sized frames, readiness waits, and state seeding.
  *
  * Controls are always selected by id. Menu items such as #mi-hand are
- * display:none at ≤720px, so "first item" selectors are unreliable in small
+ * display:none at ≤780px, so "first item" selectors are unreliable in small
  * frames (docs/misc/bugs-left-hand-1.md).
  */
 

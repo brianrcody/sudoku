@@ -135,5 +135,5 @@ game area, then the panel at a fixed 480px, top-aligned. The panel is `position:
 (`top: 16px`) with `max-height: calc(100vh - 32px)` and scrolls internally, and the step
 list grows to `max-height: 45vh`, so a long solve stays beside the board. Below 1400px the
 panel is a full-width block under the game area and wraps naturally. Nothing in it
-depends on the 720px breakpoint or on `data-hand`. The step list and JSON block scroll
+depends on the 780px breakpoint or on `data-hand`. The step list and JSON block scroll
 internally so the panel never forces horizontal page scroll.

@@ -265,7 +265,7 @@ describe('ui/menu.js', () => {
     });
 
     it('MN7: NARROW_QUERY is the CSS breakpoint', () => {
-      expect(NARROW_QUERY).to.equal('(max-width: 720px)');
+      expect(NARROW_QUERY).to.equal('(max-width: 780px)');
     });
 
     it('MN8: without an injected media query, mount uses matchMedia(NARROW_QUERY)', () => {

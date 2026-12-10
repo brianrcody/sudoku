@@ -399,7 +399,7 @@ Unchanged tooling. New unit files: `puzzleString`, `clipboard`, `loadPuzzle`,
 `ui-share`. Extended: `config`-dependent suites, `state`, `protocol`, `ui-dialog`,
 `ui-controls`, `ui-numpad`, `ui-keyboard`, `arch` (new UI modules), coach integration.
 New integration file `sharing.test.js` loads `index.html?p=…` in iframes — sized
-≥ 721px wide where header controls matter, and always selecting controls by id.
+≥ 781px wide where header controls matter, and always selecting controls by id.
 
 Worker-side code (`loadFromGivens`) is covered by direct import, per the existing
 worker-coverage policy (test-runner/run.js header).

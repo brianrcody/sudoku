@@ -156,7 +156,7 @@ describe('integration: header menu (HMI)', function () {
       await sleep(200);   // the open animation translates the panel
       for (const item of r.doc.querySelectorAll('#app-menu .mi')) {
         const rect = item.getBoundingClientRect();
-        if (rect.width === 0) continue;   // Left-handed at ≤720px
+        if (rect.width === 0) continue;   // Left-handed at ≤780px
         const hit = r.doc.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
         expect(hit?.closest('.mi'), `${what} ${item.id}`).to.equal(item);
       }
@@ -169,7 +169,7 @@ describe('integration: header menu (HMI)', function () {
   });
 
   it('HMI2: the menu fits the viewport at narrow widths', async () => {
-    for (const size of [{ width: 320, height: 640 }, { width: 390, height: 800 }, { width: 720, height: 800 }]) {
+    for (const size of [{ width: 320, height: 640 }, { width: 390, height: 800 }, { width: 780, height: 800 }]) {
       iframe?.remove();
       const r = await boot(size);
       const what = `${size.width}px`;
@@ -186,8 +186,8 @@ describe('integration: header menu (HMI)', function () {
     }
   });
 
-  it('HMI3: Left-handed is hidden exactly at ≤720px, in CSS and in the keyboard model', async () => {
-    for (const [width, display, previous] of [[720, false, 'mi-theme-mountain'], [721, true, 'mi-hand']]) {
+  it('HMI3: Left-handed is hidden exactly at ≤780px, in CSS and in the keyboard model', async () => {
+    for (const [width, display, previous] of [[780, false, 'mi-theme-mountain'], [781, true, 'mi-hand']]) {
       iframe?.remove();
       const r = await boot({ width, height: 800 });
       r.$('menu-button').focus();
@@ -1073,7 +1073,7 @@ describe('integration: header menu (HMI)', function () {
   });
 
   it('HMI37: Quick keys is shown and usable at every width', async () => {
-    for (const [width, handShown] of [[400, false], [720, false], [721, true]]) {
+    for (const [width, handShown] of [[400, false], [780, false], [781, true]]) {
       iframe?.remove();
       document.cookie = 'sudoku.letterShortcuts=on; path=/';
       const r = await boot({ width, height: 800 });

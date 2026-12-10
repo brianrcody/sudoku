@@ -226,7 +226,7 @@ export function isOpen() {}
 export function close({ focusButton = false } = {}) {}
 ```
 
-`export const NARROW_QUERY = '(max-width: 720px)';` — the same breakpoint as the CSS.
+`export const NARROW_QUERY = '(max-width: 780px)';` — the same breakpoint as the CSS.
 
 Private: `_open(which: 'first'|'last')`, `_focusItem(item)`, `_visibleItems()`,
 `_activate(item)`, `_onMenuKeydown(e)`, `_onButtonKeydown(e)`, `_syncDisabled(state)`,
@@ -298,7 +298,7 @@ focuses, and `_focusItem` sets `_current` before calling `focus()`, so the event
 is a no-op.
 
 `_visibleItems()`: `_items` minus `_handItem` when `_media.matches`. Visibility is derived
-from the same media query the CSS uses (`#mi-hand { display: none }` at ≤720px, A2),
+from the same media query the CSS uses (`#mi-hand { display: none }` at ≤780px, A2),
 not from layout, so it is deterministic in unit tests without stylesheets. Disabled items
 are included (fspec §4.4).
 
@@ -1041,13 +1041,13 @@ SYS4). The QE Test Writer must rewrite them, not just watch for red.
 | `sharing.test.js` SHR32 | Dismiss focus → `btn-share` | Expect `#menu-button` |
 | `sharing.test.js` SHR33 | `.disabled` | `aria-disabled` absent |
 | `sharing.test.js` SHR34 | Button semantics | `menuitem`, name "Share puzzle link", focusable in open menu |
-| `sharing.test.js` SHR35 | Share visible at all widths; `#hand-toggle` sanity | Share item reachable in the open menu at every width; menu within viewport; `.mi-hand-section` hidden ≤720px |
+| `sharing.test.js` SHR35 | Share visible at all widths; `#hand-toggle` sanity | Share item reachable in the open menu at every width; menu within viewport; `.mi-hand-section` hidden ≤780px |
 | `sharing.test.js` SHR37 | `#theme-select`, `#hand-toggle`, Share position vs grid | Drive themes via menu items; drop the Share-position checks; keep notice-follows-board via `#mi-hand` |
 | `sharing.test.js` l.266 | `#stats-tbody .active-diff` | Passes unchanged (tbody always rendered) |
 | `system.test.js` SYS4 | `#theme-select` (silent skip) | Drive theme items |
 | `system.test.js` SYS5 | `#hand-toggle`; `.left-col` rect is empty under `display: contents` | `#mi-hand` `aria-checked`; compare `.right-col` against `.grid-wrapper` |
 | `system.test.js` SYS7 | Toggle via switch | Open menu (pointer click → deselect), activate `#mi-hand`; focus stays on item, menu open |
-| `system.test.js` SYS8 | `#hand-toggle` display | `.mi-hand-section` display none ≤720px; `flexDirection` check still valid |
+| `system.test.js` SYS8 | `#hand-toggle` display | `.mi-hand-section` display none ≤780px; `flexDirection` check still valid |
 | `system.test.js` SYS9 | `#hand-toggle`, `#stats-root` | `#menu-button` precedes `#difficulty-select` precedes `.sudoku-grid` precedes `#numpad-root` |
 | `system.test.js` SYS10 | Switch semantics | `#mi-hand` is `menuitemcheckbox` in group "Settings" |
 | `devmode.test.js` (~l.512, 538, 560: DVI side-by-side, DVI24) | `#hand-toggle`, `#theme-select` | Use menu items |
@@ -1108,7 +1108,7 @@ Existing Mocha/Chai/Playwright/c8 pipeline; no runner changes. New file
 
 **Needs integration (real `index.html` in a sized iframe):**
 - CSS-dependent behavior: grid layout alignment (pad top = grid top, both hands; vspec
-  §2.2), `#mi-hand` hidden ≤720px, menu within viewport at narrow widths, the
+  §2.2), `#mi-hand` hidden ≤780px, menu within viewport at narrow widths, the
   menu overlaying `main` (`header` z-index).
 - End-to-end focus flows: Reset confirm → grid; New Puzzle load → grid (keyboard and
   pointer); win → New Puzzle with the menu open; programmatic confirmation over an open

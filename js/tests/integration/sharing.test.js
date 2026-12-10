@@ -658,7 +658,7 @@ describe('integration: puzzle sharing', function () {
       await openShared();
       const win = iframe.contentWindow;
       openMenu(iframe);
-      for (const width of [1100, 721, 720, 414, 375, 320]) {
+      for (const width of [1100, 781, 780, 414, 375, 320]) {
         iframe.style.width = `${width}px`;
         await appFrame(iframe);
         const share = $(iframe, '#mi-share');
@@ -673,7 +673,7 @@ describe('integration: puzzle sharing', function () {
         expect(menu.left, `menu left at ${width}`).to.be.at.least(0);
         expect(menu.right, `menu right at ${width}`).to.be.at.most(width);
         const handHidden = win.getComputedStyle($(iframe, '#mi-hand')).display === 'none';
-        expect(handHidden, `Left-handed hidden at ${width}`).to.equal(width <= 720);
+        expect(handHidden, `Left-handed hidden at ${width}`).to.equal(width <= 780);
       }
     });
 

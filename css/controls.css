@@ -14,9 +14,10 @@
 /* Tool block (vspec-008 §6.2): two columns read as two groups through a 14px
    gutter with a centred hairline. Rows are shared across the columns (subgrid),
    so the columns line up row by row. Tool buttons drop their side padding to
-   6px, which pays for the wider gutter at an unchanged column width. */
+   6px, which pays for the wider gutter at an unchanged column width. The
+   hairline hangs off the second group, so it stays centred in the real gutter
+   even when a long label makes the columns unequal. */
 .numpad-tools {
-  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: repeat(3, auto);
@@ -25,23 +26,27 @@
   margin: 4px 0;
 }
 
-.numpad-tools::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 50%;
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--border);
-  pointer-events: none;
-}
-
 .tool-group {
   display: grid;
   grid-row: 1 / -1;
   grid-template-rows: subgrid;
   row-gap: 6px;
+}
+
+.tool-group + .tool-group {
+  position: relative;
+}
+
+.tool-group + .tool-group::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -7px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--border);
+  pointer-events: none;
 }
 
 .tool-group .btn {

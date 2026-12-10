@@ -79,7 +79,7 @@ header, so the switch uses the header's muted tone instead.
 
 ## 3. Layout Swap
 
-- Wide viewports (`not all and (max-width: 720px)` — the exact complement of the existing
+- Wide viewports (`not all and (max-width: 780px)` — the exact complement of the existing
   mobile breakpoint): when `<html data-hand="left">`, `.game-area` uses
   `flex-direction: row-reverse`.
 - All other `.game-area`, `.left-col`, `.right-col` properties are unchanged: `gap: 32px`,
@@ -91,8 +91,8 @@ header, so the switch uses the header's muted tone instead.
 
 | Breakpoint | Switch | Layout |
 |---|---|---|
-| `> 720px` | visible | swaps per preference |
-| `≤ 720px` | `display: none` | stacked, identical in both modes (vspec-001 §8.2) |
+| `> 780px` | visible | swaps per preference |
+| `≤ 780px` | `display: none` | stacked, identical in both modes (vspec-001 §8.2) |
 
 ## 5. Theme Selector Focus Fix (adjacent)
 

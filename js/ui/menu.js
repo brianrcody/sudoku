@@ -10,7 +10,7 @@
  */
 
 /** The narrow breakpoint; the same query the CSS uses to hide Left-handed. */
-export const NARROW_QUERY = '(max-width: 720px)';
+export const NARROW_QUERY = '(max-width: 780px)';
 
 const RELEVANT_KEYS = new Set(['puzzle', 'won']);
 const FORM_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);

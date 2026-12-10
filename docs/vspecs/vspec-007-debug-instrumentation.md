@@ -363,8 +363,8 @@ No new breakpoints. The panel's layout rules (vspec-005 §4) are unchanged.
 | Width | Behaviour |
 |---|---|
 | ≥ 1400px (side by side) | Panel 480px, sticky, scrolls internally. Report `max-height: 45vh`. All rows fit on one line in every theme except where noted below |
-| 721–1399px (stacked) | Panel full width under the game (max 860px). Report `max-height: 340px` |
-| ≤ 720px (phone) | No phone-specific rules. At 390px the panel content is about 334px wide; the items below wrap. There is no horizontal page scroll |
+| 781–1399px (stacked) | Panel full width under the game (max 860px). Report `max-height: 340px` |
+| ≤ 780px (phone) | No phone-specific rules. At 390px the panel content is about 334px wide; the items below wrap. There is no horizontal page scroll |
 
 What wraps when space runs out (all via existing `flex-wrap` or text flow):
 

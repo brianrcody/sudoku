@@ -45,7 +45,7 @@ The feature is DOM, focus and CSS only (aspec §1). Every new module takes its
 collaborators by injection — `menu.js` gets hooks and a `MediaQueryList`,
 `requestFocus.js` gets target getters and a `doc` — so **unit tests carry the branch
 coverage on their own** for every new and reworked module. Integration tests exist for
-what unit tests cannot observe: real CSS (layout, the ≤720px hide, contrast, the grid
+what unit tests cannot observe: real CSS (layout, the ≤780px hide, contrast, the grid
 ring), the `main.js` wiring, the real bubble-phase game shortcut listeners, the real
 `matchMedia`, and end-to-end focus flows through generation. Two system tests walk the
 whole feature as a keyboard user and as a pointer user.
@@ -57,10 +57,10 @@ from `integration/_app.js`, select by ID, and **wait for `state.puzzle !== null`
 on the focused element of the app frame, as A39/SHR tests do.
 
 **Viewport rule.** Unless a test is about the narrow layout, every integration and system
-test in this file uses a **1100×900** frame. At ≤720px the Left-handed item is hidden in
+test in this file uses a **1100×900** frame. At ≤780px the Left-handed item is hidden in
 CSS *and* skipped by `menu.js` (`NARROW_QUERY`), so ArrowUp from the last item lands on
 Mountain, not Left-handed (A2); a small or 1px frame silently changes what these tests exercise. Narrow tests
-state their size explicitly (400×800, 720×800, 320×640).
+state their size explicitly (400×800, 780×800, 320×640).
 
 ### 1.1 New test files and prefixes
 
@@ -129,7 +129,7 @@ Register both new unit files and `integration/menu.test.js` in `js/tests/setup.h
 | MN4 | (A2) sections are groups labelled by their headings, headings hidden | mount | Game group `role=group`, `aria-labelledby="mh-game"`; theme group `aria-labelledby="mh-settings mh-theme"`; `.mi-switches` (holding `#mi-hand` and `#mi-letters`) `role=group`, `aria-labelledby="mh-settings"`; `#mh-game`/`#mh-settings`/`#mh-theme` text "Game"/"Settings"/"Theme", each `aria-hidden="true"`; section wrappers `role="none"`; resolved names "Game", "Settings Theme", "Settings" |
 | MN5 | labels are inserted as text, never HTML | `themes.options = [{ value: 'x', label: '<b>X</b>' }]` | `#mi-theme-x .mi-label` has no element children; `textContent === '<b>X</b>'` |
 | MN6 | mounts closed | mount | `#app-menu` `hidden`; button `aria-expanded="false"`, `aria-haspopup="menu"`, `aria-controls="app-menu"`; `isOpen() === false` |
-| MN7 | NARROW_QUERY is the CSS breakpoint | — | `NARROW_QUERY === '(max-width: 720px)'` |
+| MN7 | NARROW_QUERY is the CSS breakpoint | — | `NARROW_QUERY === '(max-width: 780px)'` |
 | MN8 | without an injected media query, mount uses matchMedia(NARROW_QUERY) | stub `window.matchMedia` to record its argument and return a fake media; omit `hooks.media`; restore after | called once with `NARROW_QUERY`; (A2) ArrowUp-open then `ArrowUp` lands on the item the fake's `matches` implies (Mountain) |
 | MN9 | isOpen tracks the open state | open, close | `false → true → false` |
 
@@ -489,8 +489,8 @@ dispatched on the frame's active element.
 | ID | Name | Size | Arrange / Act | Expected |
 |---|---|---|---|---|
 | HMI1 | the menu button is the first tab stop and the menu overlays the board | 1100×900, 400×800 | collect displayed focusables in document order; open the menu | first is `#menu-button`; with the menu open, `elementFromPoint` at each item's centre returns that item (header z-index over `main`); `#app-menu` rect inside the viewport |
-| HMI2 | the menu fits the viewport at narrow widths | 320×640, 390×800, 720×800 | open | `#app-menu` left ≥ 0 and right ≤ `innerWidth`; every item height ≥ 44px |
-| HMI3 | (A2) Left-handed is hidden exactly at ≤720px, in CSS and in the keyboard model | 720×800, then 721×800 (two frames) | open with `ArrowUp` | 720: `#mi-hand` computed `display: none`, focus `#mi-letters`, `ArrowUp` → Mountain. 721: displayed, focus `#mi-letters`, `ArrowUp` → `#mi-hand`. Covers the real `matchMedia` default (MN8) agreeing with the CSS |
+| HMI2 | the menu fits the viewport at narrow widths | 320×640, 390×800, 780×800 | open | `#app-menu` left ≥ 0 and right ≤ `innerWidth`; every item height ≥ 44px |
+| HMI3 | (A2) Left-handed is hidden exactly at ≤780px, in CSS and in the keyboard model | 780×800, then 781×800 (two frames) | open with `ArrowUp` | 780: `#mi-hand` computed `display: none`, focus `#mi-letters`, `ArrowUp` → Mountain. 781: displayed, focus `#mi-letters`, `ArrowUp` → `#mi-hand`. Covers the real `matchMedia` default (MN8) agreeing with the CSS |
 | HMI4 | (A2) crossing the breakpoint while Left-handed has focus moves focus to Quick keys | 1100×900 → resize iframe to 400×800 | open, `End`, `ArrowUp`, resize, wait for `matchMedia` change | focus `#mi-letters`; menu open; `#sr-live` text unchanged |
 | HMI5 | game shortcuts are suppressed while a menu item has focus, with the real listeners | 1100×900 | select cell (non-given) via `SELECT_CELL`, focus it; focus `#menu-button`; `Enter` (keyboard open); then on the focused item: `'5'`, `'p'`, `'c'`, `Backspace`, `ArrowRight`, `Home`, `{z,ctrl}`, **(A1)** `'m'` | `state.selected` unchanged by the keyboard open (fspec §4.2); after the keys: entries, pencil, `inputMode`, `selected`, coach state and undo stack identical to the snapshot; focus moved to Coffee Shop on `'c'`; **(A1)** to Minimalist on `'m'` (from Statistics, after `Home`); menu still open |
 | HMI6 | a pointer click on the menu button deselects; outside clicks route focus | 1100×900 | select a cell; `#menu-button.click()`; then (a) focus + click a cell; reopen; (b) click a number pad digit; reopen; (c) click `main` empty area | `selected === null` after opening; (a) menu closed, focus on the cell, cell selected; (b) closed, focus `#menu-button`; (c) closed, focus `#menu-button` |
@@ -536,7 +536,7 @@ false, focus and `snapshot(gs)` unchanged, not prevented.
 |---|---|---|---|
 | HMI35 | turning quick keys off and on again, in the real app | 1100×900; cell selected; keyboard open, `End`, Enter | announcement and cookie; menu open, focus on the item; `aria-keyshortcuts` absent; game snapshot unchanged. Escape; `p`, `c`, `m` (and upper case) from `body`, a cell, the menu button: nothing, unprevented. Digit and arrow act. Pen/Pencil, Coach and menu buttons work. On again: attribute back, `p`, `c`, `m` act |
 | HMI36 | the choice persists | cookie `off`: boot; toggle on; boot again; cookie `sideways`: boot | off at startup (no attribute, unchecked, `m` ignored); on after; on |
-| HMI37 | the item is shown and usable when narrow | 400×800, 720×800, 721×800 | `#mi-letters` displayed, inside the viewport and unobscured; `#mi-hand` displayed only at 721; a click toggles it |
+| HMI37 | the item is shown and usable when narrow | 400×800, 780×800, 781×800 | `#mi-letters` displayed, inside the viewport and unobscured; `#mi-hand` displayed only at 781; a click toggles it |
 
 CT-KB4 (`integration/coach.test.js`): `c` and `C` off start no session and are not prevented;
 the Coach button still does. Control: on, `c` starts one.
@@ -874,7 +874,7 @@ scratch copy of the repo rather than the shared tree, and reports any that survi
    bounded retry that fails, never skips. HMI11/HMI13b avoid races by acting in the same task
    as the click/change.
 6. **Viewport.** All menu/cluster tests run at ≥1100 wide unless narrow is the point;
-   HMI3 pins both sides of the 720px boundary. Do not run menu assertions in the 1px frames
+   HMI3 pins both sides of the 780px boundary. Do not run menu assertions in the 1px frames
    used by parts of `game-flows.test.js`.
 7. **Clipboard.** HMS1 stubs `navigator.clipboard` in the app frame to force the
    fallback, per the sharing tspec precedent.

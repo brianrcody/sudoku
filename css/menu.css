@@ -279,8 +279,8 @@ body.theme-terminal .mi[aria-checked="true"] .mi-switch-thumb { background: #000
   .mi-switch-track, .mi-switch-thumb { transition: none; }
 }
 
-/* ── Narrow (≤720px) ──────────────────────────────────────────────────── */
-@media (max-width: 720px) {
+/* ── Narrow (≤780px) ──────────────────────────────────────────────────── */
+@media (max-width: 780px) {
   /* R6: Left-handed is hidden from all users; Quick keys stays (R17). */
   #mi-hand { display: none; }
 
