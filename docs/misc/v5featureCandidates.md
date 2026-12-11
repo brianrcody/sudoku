@@ -31,3 +31,22 @@ manual pass (guide: `screen-reader-verification.md`) and the A2 review:
 Deferred from V4 by the Product Director (2026-12-01). The cache refills only at boot, so later
 puzzles generate cold. Direction: refill the current tier's entry after each one is consumed.
 Figures and accepted limits: `debug-instrumentation-open-items.md` §4.4.
+
+---
+
+## Difficulty Selector: Replace With a Menu-Button Picker
+
+Agreed as a V5 candidate by the Product Director (2026-12-11); the native selector stays for
+V4. In Chrome and Edge on Windows and Linux, each arrow key on the closed `<select>` fires
+`change`, so arrowing from Easy to Death March starts a puzzle at every level along the way.
+`foreground.js` aborts each superseded request, so only the last one loads, and a puzzle in
+progress is guarded by the confirmation dialog at the first press. Starting a puzzle on a
+keyboard selection is still a change of context on input (WCAG 2.2 SC 3.2.2), and
+accessibility is a hard requirement.
+
+Direction: a menu-button picker ("Difficulty: Medium ▾") on the `menu.js` roving-focus
+pattern. Arrows move between levels, Enter commits and starts the puzzle, Escape cancels; the
+pointer flow stays one step. Considered and not preferred: the selector only chooses and New
+Puzzle starts it (loses the one-step flow, changes fspec-001 §3.2); deferring native
+`change` until Enter (browser-dependent). Goes through the pipeline: fspec amendment
+(fspec-001 §3.2, §9.3; fspec-008 §3) and mockup.
