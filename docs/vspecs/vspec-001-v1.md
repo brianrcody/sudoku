@@ -600,8 +600,8 @@ Cell background changes with `transition: background 0.08s` — quick but not in
 
 ### 10.2 ARIA Structure
 
-- Grid: `role="grid"`, `aria-label="Sudoku puzzle"`, `tabindex="0"`
-- Each cell: `role="gridcell"`, `tabindex="0"`, `aria-label` describing row, column, value/state
+- Grid: `role="grid"`, `aria-label="Sudoku puzzle"`, `tabindex="-1"` (focusable by script, not a Tab stop)
+- Each cell: `role="gridcell"`, roving tabindex (`0` on the selected cell, or r1c1 when none; `-1` elsewhere), `aria-label` describing row, column, value/state
 - Given cells: `aria-readonly="true"`, label includes "(given)"
 - Player cells: `aria-selected="true/false"`, label includes "conflict" when conflicted, pencil marks listed as "pencil marks 1, 4, 7"
 - Number pad: `role="group"`, `aria-label="Number pad"`

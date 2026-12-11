@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unit tests for js/ui/grid.js (UG1–UG13).
+ * @fileoverview Unit tests for js/ui/grid.js (UG1–UG21).
  */
 
 import { mount, setCellDecorator, refresh } from '../../ui/grid.js';
@@ -64,7 +64,7 @@ describe('ui/grid.js', () => {
     expect(cells[1].getAttribute('aria-readonly')).to.be.null;
   });
 
-  // UG3: Selected cell has tabindex=0 (all cells do, selection is via class/aria)
+  // UG3: Selection is exposed through aria-selected
   it('UG3: selected cell has aria-selected=true', () => {
     root = makeGridRoot();
     const puzzle = makePuzzle();
@@ -73,6 +73,38 @@ describe('ui/grid.js', () => {
     const cells = root.querySelectorAll('.cell');
     expect(cells[3].getAttribute('aria-selected')).to.equal('true');
     expect(cells[4].getAttribute('aria-selected')).to.equal('false');
+  });
+
+  // UG21: Roving tabindex — the grid is one Tab stop
+  describe('UG21: roving tabindex', () => {
+    const stops = () => [...root.querySelectorAll('.cell')]
+      .map((el, i) => [i, el.getAttribute('tabindex')])
+      .filter(([, t]) => t === '0')
+      .map(([i]) => i);
+
+    it('the selected cell is the only Tab stop; the rest are -1', () => {
+      root = makeGridRoot();
+      fakeGs = makeFakeGameState({ puzzle: makePuzzle(), selected: 40 });
+      mount(root, fakeGs);
+      expect(stops()).to.deep.equal([40]);
+      expect(root.querySelectorAll('.cell[tabindex="-1"]').length).to.equal(80);
+    });
+
+    it('r1c1 holds the Tab stop when nothing is selected', () => {
+      root = makeGridRoot();
+      fakeGs = makeFakeGameState({ puzzle: makePuzzle(), selected: null });
+      mount(root, fakeGs);
+      expect(stops()).to.deep.equal([0]);
+    });
+
+    it('the Tab stop follows the selection on re-render', () => {
+      root = makeGridRoot();
+      fakeGs = makeFakeGameState({ puzzle: makePuzzle(), selected: 5 });
+      mount(root, fakeGs);
+      fakeGs.getState().selected = 77;
+      fakeGs._emit('changed', { action: { type: 'SELECT_CELL' }, changed: new Set(['selected']) });
+      expect(stops()).to.deep.equal([77]);
+    });
   });
 
   // UG4: Click dispatches SELECT_CELL

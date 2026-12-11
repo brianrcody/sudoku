@@ -100,7 +100,7 @@ Each `js/ui/*` module owns exactly one DOM subtree. Mount returns nothing; rende
 
 ## 4. Grid — `js/ui/grid.js`
 
-- Creates 81 `<div role="gridcell">` elements inside `<div role="grid" aria-label="Sudoku puzzle" tabindex="0">`.
+- Creates 81 `<div role="gridcell">` elements inside `<div role="grid" aria-label="Sudoku puzzle" tabindex="-1">`. Cells use a roving tabindex (§12).
 - Click on a player cell dispatches `SELECT_CELL { index }` and moves DOM focus to the cell. Click on a given cell has no effect — a `mousedown` handler on each given cell calls `e.preventDefault()` to block pointer-triggered focus transfer (Tab and programmatic `.focus()` calls are unaffected).
 - Arrow keydown on a focused cell dispatches `ARROW_NAV { direction }` and syncs DOM focus to the new cell via `requestAnimationFrame`. Arrow keys can land on given cells.
 - Click outside the grid dispatches `DESELECT`. The outside-click handler excludes `#numpad-root` and `#dialog-root` — see §5 for the rationale.
@@ -205,7 +205,7 @@ Global `keydown` handler on `document`.
 |---|---|---|
 | 1–9 | `PEN_ENTER { digit }` or `PENCIL_TOGGLE { digit }` | Based on `state.activeMode`; no-op if no cell selected or selected cell is a given |
 | Backspace / Delete | `ERASE` | No-op if no cell selected |
-| Arrow keys | `ARROW_NAV { direction }` | Only when focus is inside `.sudoku-grid` OR `state.selected !== null`; can land on given cells |
+| Arrow keys | `ARROW_NAV { direction }` | Only when focus is inside `.sudoku-grid` OR `state.selected !== null`, and never while an `INPUT`, `TEXTAREA` or `SELECT` has focus; can land on given cells |
 | P / p | `TOGGLE_MODE` | Only when focus is not in an `input`, `select`, or `textarea`, and quick keys are on |
 | Home | `SELECT_FIRST_CELL` | Always focuses index 0 (row 1, col 1), regardless of given status; same focus guard as P |
 | Escape | Close dialog | Dismissed via `dialog.close()` |
@@ -222,7 +222,7 @@ Keys held with Ctrl, Meta or Alt are ignored here, in `grid.js` (cell arrows) an
 
 ## 12. Accessibility Implementation
 
-- Grid root: `role="grid"`, cells: `role="gridcell"`. All cells have `tabindex="0"`.
+- Grid root: `role="grid"`, cells: `role="gridcell"`. Roving tabindex: the selected cell has `tabindex="0"` (r1c1 when nothing is selected) and the other 80 have `-1`, so the grid is one Tab stop. The grid container has `tabindex="-1"`: focusable by script (Reset, New Puzzle load), skipped by Tab.
 - Given cells: `aria-readonly="true"`, `aria-selected` present and updated on every render (same as player cells).
 - Cell `aria-label` constructed from `[row, col, contents, state]`, updated on render. States include conflict and incorrect flags when applicable.
 - Dialogs: focus trap, `role="dialog"`, `aria-modal="true"`, `aria-labelledby`.

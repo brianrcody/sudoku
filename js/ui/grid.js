@@ -84,7 +84,6 @@ function _buildGrid(state) {
     el.dataset.row = r;
     el.dataset.col = c;
     el.setAttribute('role', 'gridcell');
-    el.setAttribute('tabindex', '0');
 
     el.addEventListener('mousedown', (e) => {
       if (_gameState.getState().puzzle?.givens[i] !== 0) e.preventDefault();
@@ -129,6 +128,9 @@ function _updateCell(el, i, state) {
   // Class management.
   el.className = 'cell';
   el.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+  // Roving tabindex: the grid is one Tab stop, held by the selected cell, or by
+  // r1c1 when nothing is selected.
+  el.setAttribute('tabindex', i === (selected ?? 0) ? '0' : '-1');
   if (isGiven) {
     el.classList.add('given');
     el.setAttribute('aria-readonly', 'true');

@@ -313,12 +313,13 @@ stays open; nothing is announced.
 | `click` (pointer only; see below) | Open → `_open('first')`; open → `close({ focusButton: true })` |
 | `keydown` Enter / Space / ArrowDown | `preventDefault()`; if closed `_open('first')`, else `close({ focusButton: true })` (Enter/Space only) |
 | `keydown` ArrowUp | `preventDefault()`; if closed `_open('last')` |
+| `keydown` ArrowLeft / ArrowRight | `preventDefault()`, `stopPropagation()`; nothing else, open or closed, so the grid selection does not move (fspec §4.2, amendment 2026-12-11) |
 
 Enter and Space are handled in `keydown` with `preventDefault`, so the browser never
 synthesizes a `click`. That is what makes "opening from the keyboard does not change the
 selection" (fspec §4.2) true: the grid's document `click` listener (which deselects on
 any click outside the grid and number pad) only sees pointer clicks on the button. No
-change to `grid.js` is needed. Other keys on the closed button bubble to the game
+change to `grid.js` is needed. Other keys on the closed button, except the four arrows, bubble to the game
 shortcuts as on any button (fspec §9.1 last sentence).
 
 ### 4.7 Menu keyboard (`keydown` on `#app-menu`)

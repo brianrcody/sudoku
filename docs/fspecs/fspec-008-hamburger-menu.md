@@ -173,6 +173,7 @@ elsewhere during generation. This spec records that as current behavior and flag
 | Enter or Space on the focused button | Menu opens; focus moves to the first visible item |
 | ArrowDown on the focused button | Menu opens; focus moves to the first visible item |
 | ArrowUp on the focused button | Menu opens; focus moves to the last visible item |
+| ArrowLeft or ArrowRight on the focused button | Nothing. The menu stays closed and the grid selection does not move: while focus is on the menu button or in the menu, all four arrow keys belong to the menu (amendment 2026-12-11) |
 | **M** pressed anywhere the shortcut applies (§9.2, A1) | Menu opens; focus moves to the first visible item |
 
 The first visible item is always Statistics…. The last visible item is always Quick
@@ -454,7 +455,8 @@ Disabled buttons are skipped by Tab, as today. A hidden Check is absent.
 
 **Keyboard model (R10): unchanged.** Every enabled button in the number pad is its own
 Tab stop. There is no arrow-key movement between number pad buttons. Arrow keys keep
-moving the grid selection whenever a cell is selected and focus is not in a text field,
+moving the grid selection whenever a cell is selected and focus is not in a form control
+(a text field or the Difficulty selector; amendment 2026-12-11),
 including while a number pad button has focus (fspec-001 §4.2, §5.2).
 
 ### 7.3 Group names (R11)

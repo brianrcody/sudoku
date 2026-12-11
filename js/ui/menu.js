@@ -257,6 +257,11 @@ function _onButtonKeydown(e) {
     e.preventDefault();
     e.stopPropagation();
     if (!_opened) _open('last');
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    // The button owns all four arrows, as the open menu does: Left/Right must not
+    // fall through to the grid's arrow navigation in keyboard.js.
+    e.preventDefault();
+    e.stopPropagation();
   }
 }
 

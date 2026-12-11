@@ -378,6 +378,25 @@ describe('ui/menu.js', () => {
         expect(e.defaultPrevented, k).to.be.true;
       }
     });
+
+    it('MN146: ArrowLeft and ArrowRight on the button do nothing and never reach the grid', () => {
+      makeMenuRig();
+      const spy = docKeySpy();
+      cleanups.push(spy.remove);
+      for (const open of [false, true]) {
+        if (open) openByClick();
+        rig.button.focus();
+        for (const k of ['ArrowLeft', 'ArrowRight']) {
+          const what = `${k}, menu ${open ? 'open' : 'closed'}`;
+          const e = key(rig.button, k);
+          expect(isOpen(), what).to.equal(open);
+          expect(active(), what).to.equal(rig.button);
+          expect(e.defaultPrevented, what).to.be.true;
+        }
+      }
+      expect(spy.document).to.equal(0);
+      expect(spy.window).to.equal(0);
+    });
   });
 
   // ── C. State synchronized on open ─────────────────────────────────────────

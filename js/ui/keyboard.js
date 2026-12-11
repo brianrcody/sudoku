@@ -3,7 +3,8 @@
  *
  * Handles: digits 1–9, Backspace/Delete, arrow keys, P (pen/pencil toggle),
  * Home (select and focus the first cell), Escape (close dialogs). All dispatched via GameState.
- * Digit, erase, and arrow shortcuts are ignored while a text field has focus.
+ * Digit, erase, and arrow shortcuts are ignored while a text field has focus;
+ * arrows are also ignored while a <select> has focus.
  * Keys held with Ctrl, Cmd or Alt are left to the browser, except Ctrl/Cmd+Z.
  * P is left to the browser while quick keys are off.
  */
@@ -101,7 +102,8 @@ export function mount(root, gameState) {
       ArrowDown: 'down',
     }[e.key];
 
-    if (arrowDir) {
+    // A focused selector keeps its arrows for choosing an option.
+    if (arrowDir && tag !== 'SELECT') {
       // Only intercept when focus is in the grid or there is a selected cell.
       const grid = document.getElementById('grid-root')?.querySelector('.sudoku-grid');
       if (grid && (grid.contains(document.activeElement) || gameState.getState().selected !== null)) {

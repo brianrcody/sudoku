@@ -243,6 +243,20 @@ describe('ui/keyboard.js', () => {
     expect(fakeGs.dispatch.calls.some(a => a.type === 'PEN_ENTER' && a.digit === 5)).to.be.true;
   });
 
+  // UK27: A focused <select> keeps its arrows, with or without a selected cell
+  for (const selected of [4, null]) {
+    it(`UK27: arrow keys on a focused <select> change its option, not the grid (selected=${selected})`, () => {
+      const select = document.createElement('select');
+      document.body.appendChild(select);
+      select.focus();
+      fakeGs.getState().selected = selected;
+      const events = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].map(k => keydown({ key: k }));
+      select.remove();
+      expect(fakeGs.dispatch.calls).to.have.length(0);
+      expect(events.some(e => e.defaultPrevented)).to.be.false;
+    });
+  }
+
   // ── Arrow keys from the grid container (tspec-hamburger-menu §2.11) ───────
 
   describe('arrow keys from the grid container', () => {

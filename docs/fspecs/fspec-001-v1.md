@@ -211,6 +211,9 @@ While a confirmation dialog is open, keys pressed in it never reach the game.
 If no cell is currently selected, digit keys (1–9), Backspace, and Delete have no effect.
 Arrow keys when no cell is selected select index 0 (row 1, column 1), consistent with Home.
 
+While a text field or the Difficulty selector has focus, arrow keys stay with that control
+and never move the grid selection (amendment 2026-12-11).
+
 ### 5.3 Input Routing
 
 When a digit is entered (via pad or keyboard), the behavior depends on active mode:
@@ -689,8 +692,9 @@ state or the last-used difficulty level with no puzzle loaded, ready for New Puz
 ### 14.1 Keyboard Navigation
 
 All interactive elements are reachable via Tab/Shift+Tab. The standard browser focus
-order follows reading order (left-to-right, top-to-bottom). The grid cells participate
-in tab order.
+order follows reading order (left-to-right, top-to-bottom). The grid is a single Tab
+stop: Tab moves focus onto the selected cell, or onto row 1, column 1 when no cell is
+selected.
 
 Within the grid, arrow keys navigate between cells (§4.2). Tab/Shift+Tab moves focus
 out of the grid to the next/previous focusable element in page order.
