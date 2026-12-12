@@ -4,7 +4,8 @@
  *
  * DOM-only: it reads `document.activeElement` when the request's outcome is
  * reported and moves focus to the control the request came from, or to the
- * grid on a New Puzzle load. A player who moved focus elsewhere while the
+ * grid on a New Puzzle load. A New Puzzle pressed from the keyboard keeps
+ * focus on New Puzzle at load instead. A player who moved focus elsewhere while the
  * puzzle was generating keeps it, except on a Difficulty-path load, which
  * always focuses the selector (fspec-001 §9.3).
  */
@@ -17,11 +18,12 @@
  * @param {function(): (HTMLElement|null)} targets.difficulty - `#difficulty-select`.
  * @param {function(): (HTMLElement|null)} targets.grid - `.sudoku-grid`.
  * @param {Document} [targets.doc=document]
- * @returns {function('new-puzzle'|'difficulty', {status: string}): void}
- *   Call with the request's origin and its `onOutcome` value.
+ * @returns {function('new-puzzle'|'difficulty', {status: string}, {byKeyboard?: boolean}=): void}
+ *   Call with the request's origin, its `onOutcome` value and, for New Puzzle,
+ *   whether the press came from the keyboard.
  */
 export function createRequestFocus({ newPuzzle, difficulty, grid, doc = document }) {
-  return (origin, { status }) => {
+  return (origin, { status }, { byKeyboard = false } = {}) => {
     const active = doc.activeElement;
     const nowhere = active === null || active === doc.body;
     const onCancel = !nowhere && active.classList.contains('busy-cancel');
@@ -30,7 +32,7 @@ export function createRequestFocus({ newPuzzle, difficulty, grid, doc = document
     let target = null;
     if (origin === 'new-puzzle') {
       if (status === 'loaded') {
-        if (onNewPuzzle || onCancel || nowhere) target = grid();
+        if (onNewPuzzle || onCancel || nowhere) target = byKeyboard ? newPuzzle() : grid();
       } else if (status === 'cancelled') {
         target = newPuzzle();
       } else if (status === 'fallback-declined') {

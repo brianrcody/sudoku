@@ -117,7 +117,7 @@ where New Puzzle already has focus.
 | Progress-loss confirmation cancelled | Returns to New Puzzle. No request is made |
 | While generating, before the busy card's Cancel appears | Unchanged. The player may move it anywhere |
 | The busy card's Cancel appears (Diabolical and Nightmare, after the progress delay) | Moves to Cancel, but only if focus is still on New Puzzle (today's rule, fspec-003 §9.3) |
-| **Puzzle loaded** | **The grid itself, with no cell selected**, provided focus is on New Puzzle, on the busy card's Cancel, or nowhere. If the player has moved focus elsewhere during generation, focus stays where it is |
+| **Puzzle loaded** | **The grid itself, with no cell selected**, provided focus is on New Puzzle, on the busy card's Cancel, or nowhere. If New Puzzle was pressed from the keyboard (Enter or Space), **New Puzzle** instead, under the same proviso (amended 2026-12-12). If the player has moved focus elsewhere during generation, focus stays where it is |
 | Cancel on the busy card | New Puzzle. The search is cancelled and "Puzzle search cancelled." is announced (unchanged) |
 | Honest fallback offered (fspec-003 §5.4) | The offer dialog opens; Cancel in it has focus |
 | Fallback accepted | The grid once the puzzle loads, as "Puzzle loaded" |
@@ -128,6 +128,13 @@ The guard on "Puzzle loaded" keeps a slow generation from pulling focus away fro
 player moved to meanwhile, for example the open menu. If the menu is open when the puzzle
 loads, it stays open (§11). After the grid takes focus, the first arrow key or Home
 selects row 1, column 1 (fspec-001 §5.2).
+
+**Keyboard presses keep focus on New Puzzle (amendment 2026-12-12).** A player who
+presses New Puzzle with Enter or Space stays on it when the puzzle loads, so pressing it
+again for another puzzle needs no Tab back. The press that counts is the one on New
+Puzzle itself, not how the progress-loss confirmation was answered. A pointer click keeps
+the grid rule above. A fallback accepted after a keyboard press likewise ends on New
+Puzzle.
 
 **Requests from the Difficulty selector.** Focus does not move to the grid. Today's
 behavior is kept: once the puzzle at the chosen tier loads, focus is put on the Difficulty
@@ -504,7 +511,7 @@ Screen readers announce the group name when focus enters a column.
 | Reset cancelled (Cancel or Escape) | Menu button |
 | Reset confirmed | The grid (no cell selected) (R4a) |
 | Win while the menu is open | New Puzzle (R3) |
-| Puzzle started from New Puzzle has loaded | The grid, with the guard in §3.4 (R4d) |
+| Puzzle started from New Puzzle has loaded | The grid, with the guard in §3.4 (R4d); New Puzzle if it was pressed from the keyboard |
 | Puzzle started from the Difficulty selector has loaded | The Difficulty selector (§3.4) |
 | Busy card Cancel, declined fallback, failed request | The control that started the request (§3.4) |
 

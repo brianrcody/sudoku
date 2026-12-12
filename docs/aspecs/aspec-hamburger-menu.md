@@ -590,8 +590,9 @@ content models and only the focus trap is common; the duplication is ~15 lines.
  * @param {function(): (HTMLElement|null)} targets.difficulty - `#difficulty-select`.
  * @param {function(): (HTMLElement|null)} targets.grid - `.sudoku-grid`.
  * @param {Document} [targets.doc=document]
- * @returns {function('new-puzzle'|'difficulty', {status: string}): void}
- *   Call with the request's origin and its `onOutcome` value.
+ * @returns {function('new-puzzle'|'difficulty', {status: string}, {byKeyboard?: boolean}=): void}
+ *   Call with the request's origin, its `onOutcome` value and, for New Puzzle,
+ *   whether the press came from the keyboard.
  */
 export function createRequestFocus({ newPuzzle, difficulty, grid, doc = document }) {}
 ```
@@ -602,13 +603,18 @@ Definitions, evaluated at the moment the outcome is reported:
 
 | Origin | Status | Focus |
 |---|---|---|
-| `new-puzzle` | `loaded` | `grid()` if focus is on `newPuzzle()`, on Cancel, or nowhere; else unchanged |
+| `new-puzzle` | `loaded` | If focus is on `newPuzzle()`, on Cancel, or nowhere: `newPuzzle()` when `byKeyboard`, else `grid()`; otherwise unchanged |
 | `new-puzzle` | `cancelled` | `newPuzzle()` |
 | `new-puzzle` | `fallback-declined` | `newPuzzle()` if focus is on `newPuzzle()` or nowhere; else unchanged (see O2) |
 | `new-puzzle` | `failed` | `newPuzzle()` if on Cancel or nowhere; else unchanged |
 | `difficulty` | `loaded` | `difficulty()`, unconditionally (today's behavior; D10, N1) |
 | `difficulty` | `cancelled`, `fallback-declined`, `failed` | `difficulty()` if on Cancel or nowhere; else unchanged |
 | any | `replaced`, `needs-accept-fallback` | nothing |
+
+`byKeyboard` (amendment 2026-12-12, fspec-008 §3.4) comes from the `#btn-new` click
+handler in `main.js`: `event.detail === 0`, which Enter and Space on a button produce and
+a pointer click does not. It is captured at the press and carried through the
+progress-loss confirmation unchanged.
 
 Why the checks work with the real event order:
 - On `loaded`, `NEW_PUZZLE` has already cleared `generating`, so `busy.js` has removed the

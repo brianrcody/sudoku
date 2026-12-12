@@ -1,5 +1,5 @@
 /**
- * @fileoverview Unit tests for js/ui/requestFocus.js (RQF1–RQF32,
+ * @fileoverview Unit tests for js/ui/requestFocus.js (RQF1–RQF37,
  * tspec-hamburger-menu §2.2; aspec-hamburger-menu §6).
  *
  * Each row sets where focus is when the request's outcome arrives, then checks
@@ -63,12 +63,13 @@ describe('ui/requestFocus.js', () => {
     return {};
   }
 
-  function check(id, origin, status, before, expected) {
+  function check(id, origin, status, before, expected, press) {
     const label = before === 'null' ? 'null (fake doc)' : before;
-    it(`${id}: ${origin} / ${status} with focus on ${label} focuses ${expected ?? 'nothing'}`, () => {
+    const via = press?.byKeyboard ? ' (keyboard press)' : '';
+    it(`${id}: ${origin} / ${status}${via} with focus on ${label} focuses ${expected ?? 'nothing'}`, () => {
       const overrides = arrange(before);
       if (before === 'body') expect(document.activeElement).to.equal(document.body);
-      policy(overrides)(origin, { status });
+      policy(overrides)(origin, { status }, press);
       expect(focused).to.deep.equal(expected ? [expected] : []);
     });
   }
@@ -89,6 +90,15 @@ describe('ui/requestFocus.js', () => {
     check('RQF13', 'new-puzzle', 'failed', 'body', 'newPuzzle');
     check('RQF14', 'new-puzzle', 'failed', 'null', 'newPuzzle');
     check('RQF15', 'new-puzzle', 'failed', 'other', null);
+  });
+
+  describe('new-puzzle origin, pressed by keyboard', () => {
+    const kb = { byKeyboard: true };
+    check('RQF33', 'new-puzzle', 'loaded', 'newPuzzle', 'newPuzzle', kb);
+    check('RQF34', 'new-puzzle', 'loaded', 'cancel', 'newPuzzle', kb);
+    check('RQF35', 'new-puzzle', 'loaded', 'body', 'newPuzzle', kb);
+    check('RQF36', 'new-puzzle', 'loaded', 'other', null, kb);
+    check('RQF37', 'new-puzzle', 'loaded', 'newPuzzle', 'grid', { byKeyboard: false });
   });
 
   describe('difficulty origin', () => {

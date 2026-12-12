@@ -230,13 +230,16 @@ const focusAfterRequest = createRequestFocus({
  *
  * @param {'new-puzzle'|'difficulty'} origin
  * @param {string} tier
+ * @param {{byKeyboard?: boolean}} [press] - How New Puzzle was pressed.
  */
-const _startFrom = (origin, tier) => foreground.startNew(
-  tier, () => removeItem(STATE_KEY), outcome => focusAfterRequest(origin, outcome));
+const _startFrom = (origin, tier, press) => foreground.startNew(
+  tier, () => removeItem(STATE_KEY), outcome => focusAfterRequest(origin, outcome, press));
 
-document.getElementById('btn-new').addEventListener('click', () => {
+document.getElementById('btn-new').addEventListener('click', e => {
   const state = gameState.getState();
-  const start = () => _startFrom('new-puzzle', foreground.generationTier(state));
+  // Enter and Space on a button fire a click with no pointer clicks counted.
+  const press = { byKeyboard: e.detail === 0 };
+  const start = () => _startFrom('new-puzzle', foreground.generationTier(state), press);
   if (_isInProgress(state)) {
     openDialog({
       title: 'Start a new puzzle?',

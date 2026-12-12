@@ -38,6 +38,14 @@ function rig(iframe) {
       doc.activeElement.dispatchEvent(e);
       return e;
     },
+    /** A mouse click: unlike `el.click()`, it counts one pointer click (`detail` 1). */
+    pointerClick(el) {
+      el.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    },
+    /** A keyboard press of a button: Enter and Space fire a click with `detail` 0, as `el.click()` does. */
+    keyPress(el) {
+      el.click();
+    },
     menuOpen: () => $('menu-button').getAttribute('aria-expanded') === 'true',
     /** Focuses the menu button and opens the menu with Enter (keyboard path). */
     openByKey() {
@@ -336,16 +344,27 @@ describe('integration: header menu (HMI)', function () {
     expect(r.menuOpen()).to.be.false;
   });
 
-  it('HMI9: New Puzzle with no progress: focus stays while generating, then the grid', async () => {
+  it('HMI9: New Puzzle clicked with no progress: focus stays while generating, then the grid', async () => {
     const r = await boot(WIDE);
     const id = r.gs.getState().puzzle.id;
     r.$('btn-new').focus();
-    r.$('btn-new').click();
+    r.pointerClick(r.$('btn-new'));
     const during = r.active();
 
     await waitFor(() => r.gs.getState().puzzle.id !== id && !r.gs.getState().generating, 20000, 'new puzzle');
     expect(during).to.equal(r.$('btn-new'));
     expect(r.active()).to.equal(r.grid());
+    expect(r.gs.getState().selected).to.be.null;
+  });
+
+  it('HMI9K: New Puzzle pressed by keyboard with no progress: focus stays on New Puzzle after load', async () => {
+    const r = await boot(WIDE);
+    const id = r.gs.getState().puzzle.id;
+    r.$('btn-new').focus();
+    r.keyPress(r.$('btn-new'));
+
+    await waitFor(() => r.gs.getState().puzzle.id !== id && !r.gs.getState().generating, 20000, 'new puzzle');
+    expect(r.active()).to.equal(r.$('btn-new'));
     expect(r.gs.getState().selected).to.be.null;
   });
 
@@ -359,7 +378,7 @@ describe('integration: header menu (HMI)', function () {
     r.gs.dispatch({ type: 'DESELECT' });
     const id = r.gs.getState().puzzle.id;
     r.$('btn-new').focus();
-    r.$('btn-new').click();
+    r.pointerClick(r.$('btn-new'));
     expect(r.active()).to.equal(r.$('modal-cancel'));
     r.$('modal-cancel').click();
     expect(r.active(), 'after cancel').to.equal(r.$('btn-new'));
@@ -368,11 +387,26 @@ describe('integration: header menu (HMI)', function () {
     expect(r.gs.getState().generating).to.not.be.ok;
 
     // Confirm.
-    r.$('btn-new').click();
+    r.pointerClick(r.$('btn-new'));
     r.$('modal-confirm').click();
     expect(r.active(), 'while generating').to.equal(r.$('btn-new'));
     await waitFor(() => r.gs.getState().puzzle.id !== id && !r.gs.getState().generating, 20000, 'new puzzle');
     expect(r.active(), 'after load').to.equal(r.grid());
+  });
+
+  it('HMI10K: New Puzzle pressed by keyboard over progress: focus is on New Puzzle after confirm and after load', async () => {
+    const r = await boot(WIDE);
+    const { givens } = r.gs.getState().puzzle;
+    enter(iframe, givens.findIndex(g => g === 0), 1);
+    r.gs.dispatch({ type: 'DESELECT' });
+    const id = r.gs.getState().puzzle.id;
+
+    r.$('btn-new').focus();
+    r.keyPress(r.$('btn-new'));
+    r.$('modal-confirm').click();
+    expect(r.active(), 'while generating').to.equal(r.$('btn-new'));
+    await waitFor(() => r.gs.getState().puzzle.id !== id && !r.gs.getState().generating, 20000, 'new puzzle');
+    expect(r.active(), 'after load').to.equal(r.$('btn-new'));
   });
 
   it('HMI11: the load guard keeps an open menu open', async () => {
