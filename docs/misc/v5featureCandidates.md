@@ -50,3 +50,33 @@ pointer flow stays one step. Considered and not preferred: the selector only cho
 Puzzle starts it (loses the one-step flow, changes fspec-001 §3.2); deferring native
 `change` until Enter (browser-dependent). Goes through the pipeline: fspec amendment
 (fspec-001 §3.2, §9.3; fspec-008 §3) and mockup.
+
+---
+
+## Custom Themes
+
+Requested by the Product Director (2026-12-12). People can design their own themes by dropping
+in their own CSS files, or something similar, and the page picks them up dynamically. Themes
+also gain new capabilities, such as custom background images. This is both a feature and an
+architectural refactoring to support a theme interface.
+
+**Audience (2026-12-12).** Primarily the deployer, who builds and/or selects the themes a site
+offers. Player-imported themes are not the intent.
+
+**Current state.** A theme is not self-contained:
+
+- Registration is in `THEME_CLASSES` (`config.js`), `DISPLAY_NAMES` (`themes.js`), a swatch
+  rule in `menu.css` and the variable block in `themes.css`.
+- Built-in themes also carry structural overrides (`body.theme-*` selectors) across `base.css`,
+  `grid.css`, `controls.css`, `menu.css`, `stats.css` and `dev.css`. `aspec-themes.md` §1 says
+  there are none, and its §4 extensibility steps are out of date.
+
+**Open questions for requirements analysis:**
+
+- **Discovery.** How the page finds the deployed themes. A static host cannot be listed from the
+  page without a manifest or server support.
+- **What is the theme contract?** Variables and declared assets only, or arbitrary CSS. Arbitrary
+  CSS makes every class name and DOM structure a public interface.
+- **Do the built-in themes move to the same interface?** Doing so would prove it is sufficient.
+- **Accessibility.** What is guaranteed for a custom theme (contrast, focus visibility), and what
+  is the fallback when a theme is broken or missing.
