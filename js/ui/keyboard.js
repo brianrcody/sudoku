@@ -30,7 +30,8 @@ export function mount(root, gameState) {
     // Undo: Ctrl+Z (Win/Linux) or Cmd+Z (Mac). Single-level; no redo.
     if ((e.key === 'z' || e.key === 'Z') &&
         (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
-      if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) return;
+      // Text controls keep their native undo; a focused button has none to protect.
+      if (inInput) return;
       const state = gameState.getState();
       if (state.undoSnapshot === null || state.won === true || state.generating === true) {
         return;  // do not preventDefault — leave native Ctrl+Z intact

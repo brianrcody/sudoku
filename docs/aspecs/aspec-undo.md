@@ -300,7 +300,7 @@ Added to the global `keydown` handler in `js/ui/keyboard.js`. Place the block **
 if ((e.key === 'z' || e.key === 'Z') &&
     (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
   const tag = document.activeElement?.tagName ?? '';
-  if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(tag)) return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
   const state = gameState.getState();
   if (state.undoSnapshot === null || state.won === true || state.generating === true) {
     return;  // do not preventDefault — let the browser keep native Ctrl+Z if any
@@ -314,7 +314,7 @@ if ((e.key === 'z' || e.key === 'Z') &&
 Notes:
 - **Cmd vs Ctrl:** `e.metaKey` is Cmd on macOS; `e.ctrlKey` is Ctrl on Windows/Linux. `e.ctrlKey || e.metaKey` covers both platforms without UA sniffing.
 - **`!e.shiftKey`:** Ctrl/Cmd+Shift+Z is the conventional redo chord. Since there is no redo (requirement 7), this combination is not consumed — it falls through to browser default.
-- **Focus guard:** excludes `INPUT/SELECT/TEXTAREA/BUTTON`, consistent with the existing `P`-key guard in `keyboard.js`.
+- **Focus guard:** excludes `INPUT/SELECT/TEXTAREA`, which keep their native undo. Buttons are deliberately not excluded (amended 2026-12-13): a button has no undo of its own, and excluding it disabled the shortcut whenever a number pad or tool button held focus after a click. Open dialogs and the open menu stop key propagation themselves, so the shortcut cannot reach the board through them.
 - **No `preventDefault` when guarded off:** if undo is unavailable, the event is not consumed, leaving native browser behavior intact for any focused editable context.
 - **SR announcement from keyboard path:** not emitted (the keyboard handler does not announce; announcements are owned by the numpad button handler per existing `keyboard.js` convention — see §8).
 
@@ -451,7 +451,7 @@ Append (continuing the existing `GF#` numbering):
 - **GF15** — Numpad Undo button: disabled at load; after a pen entry it enables; clicking it reverts the board and the button re-disables; `srLive` region announces "Last move undone".
 - **GF16** — Critical auto-clear case end-to-end: pencil-mark several peers, pen a digit (peers visibly clear), click Undo, assert peer pencil marks reappear in the rendered grid DOM.
 - **GF17** — Coach + Undo: open Coach (panel visible), make the coached pen entry, Ctrl+Z (synthesize `keydown` with `ctrlKey`), assert coach panel/overlay removed from DOM and board reverted.
-- **GF18** — Keyboard: Ctrl+Z and Cmd+Z (metaKey) both dispatch undo; guard: with focus inside a `BUTTON` the shortcut does not fire; after win, Ctrl+Z is inert and the win banner stays.
+- **GF18** — Keyboard: Ctrl+Z and Cmd+Z (metaKey) both dispatch undo; with focus on a `BUTTON` the shortcut still fires; after win, Ctrl+Z is inert and the win banner stays.
 - **GF19** — Session-only: simulate restore (fresh mount with persisted `sudoku.state.v1`); assert Undo button starts disabled (`undoSnapshot === null`) even though `pen`/`pencil` were restored.
 
 ### 11.3 a11y test — `js/tests/integration/a11y.test.js`

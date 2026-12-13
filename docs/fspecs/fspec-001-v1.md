@@ -548,7 +548,7 @@ Moves that do not change the board state (entering the same digit already in the
 
 **Button disabled when:** no move has been made since page load or the last undo; the puzzle is won; or a puzzle is being generated.
 
-**Keyboard shortcut:** Ctrl+Z (Windows/Linux) or Cmd+Z (Mac) — see §5.2. The shortcut respects the same disabled conditions as the button and has no effect when focus is inside a text input or button element.
+**Keyboard shortcut:** Ctrl+Z (Windows/Linux) or Cmd+Z (Mac) — see §5.2. The shortcut respects the same disabled conditions as the button and has no effect when focus is inside a text input, textarea or select element, which keep their native undo. Focus on a button (for example, a number pad digit just clicked) does not block it.
 
 ---
 

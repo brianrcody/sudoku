@@ -689,7 +689,7 @@ describe('integration/game-flows', () => {
     expect(gameState.getState().undoSnapshot).to.be.null;
   });
 
-  it('GF18: keyboard guard: focus in BUTTON prevents undo', async function () {
+  it('GF18: focus on a BUTTON does not block undo', async function () {
     this.timeout(15000);
     const gameState = gs(iframe);
     if (!gameState) return this.skip();
@@ -704,8 +704,8 @@ describe('integration/game-flows', () => {
     await new Promise(r => setTimeout(r, 50));
     expect(gameState.getState().undoSnapshot).to.not.be.null;
 
-    // Focus a button so the focus guard fires. Target one that is displayed in
-    // this 1px iframe, not a menu item hidden in the closed menu.
+    // Focus a button, as after a click on the number pad. Target one that is
+    // displayed in this 1px iframe, not a menu item hidden in the closed menu.
     const anyBtn = iframe.contentDocument.getElementById('btn-new');
     anyBtn?.focus();
     await new Promise(r => setTimeout(r, 50));
@@ -716,9 +716,9 @@ describe('integration/game-flows', () => {
     });
     iframe.contentDocument.dispatchEvent(keyEvent);
     await new Promise(r => setTimeout(r, 100));
-    // Board should NOT be reverted — snapshot still present.
-    expect(gameState.getState().undoSnapshot).to.not.be.null;
-    expect(gameState.getState().pen[idx]).to.equal(digit);
+    expect(keyEvent.defaultPrevented).to.be.true;
+    expect(gameState.getState().undoSnapshot).to.be.null;
+    expect(gameState.getState().pen[idx]).to.equal(0);
   });
 
   it('GF18: keyboard guard: after win, Ctrl+Z does not undo; win banner stays', async function () {

@@ -420,5 +420,22 @@ describe('ui/keyboard.js', () => {
         expect(fakeGs.dispatch.calls.map(a => a.type)).to.deep.equal(['UNDO']);
       });
     }
+
+    it('UK27: Ctrl+Z undoes with a button focused but not with a text control focused', () => {
+      fakeGs.getState().undoSnapshot = {};
+      for (const [tag, expected] of [['button', ['UNDO']], ['input', []], ['textarea', []], ['select', []]]) {
+        const el = document.createElement(tag);
+        document.body.appendChild(el);
+        try {
+          el.focus();
+          fakeGs.dispatch.calls.length = 0;
+          const e = keydown({ key: 'z', ctrlKey: true });
+          expect(fakeGs.dispatch.calls.map(a => a.type), tag).to.deep.equal(expected);
+          expect(e.defaultPrevented, tag).to.equal(expected.length > 0);
+        } finally {
+          el.remove();
+        }
+      }
+    });
   });
 });
