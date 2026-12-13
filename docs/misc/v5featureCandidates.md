@@ -80,3 +80,36 @@ offers. Player-imported themes are not the intent.
 - **Do the built-in themes move to the same interface?** Doing so would prove it is sufficient.
 - **Accessibility.** What is guaranteed for a custom theme (contrast, focus visibility), and what
   is the fallback when a theme is broken or missing.
+
+---
+
+## Multi-Level Undo and Redo
+
+Requested by the Product Director (2026-12-13). Replace the one-level undo with a full
+undo/redo stack, so a player can step back through more than one move and forward again.
+
+**Current state.** Undo is one level with no redo, by design (fspec-001 §9.7, `aspec-undo.md`
+§1). `undoSnapshot` holds copies of `pen`, `pencil`, `hintsRemaining` and `attemptRecorded`
+from before the last move; `UNDO` restores and clears it. It is session-only and never
+persisted. Ctrl/Cmd+Shift+Z is deliberately left to the browser.
+
+**Open questions for requirements analysis:**
+
+- **Depth.** Unlimited for the life of the puzzle, or capped. A full snapshot is 243 bytes, so
+  memory is not the constraint; diffs are an option if it ever is.
+- **What is a step?** Today `PEN_ENTER`, `PENCIL_TOGGLE`, `ERASE` and `ERASE_ALL_PENCIL` each
+  capture one step; no-ops capture nothing, and peer pencil marks auto-cleared by a pen entry
+  belong to that entry's step. Decide whether coach-applied moves group differently.
+- **Hints.** `HINT` is not undoable today, so `hintsRemaining` in the snapshot never changes
+  (`aspec-undo.md` §4.7). Decide whether hints join the stack and, if so, whether undoing one
+  refunds it.
+- **Redo.** Keys (Ctrl/Cmd+Shift+Z, Ctrl+Y), a Redo button and its place in the number pad
+  tool block, and the convention that a new move discards the redo branch.
+- **Persistence.** Whether the stack survives a refresh (`sudoku.state.v1`) or stays
+  session-only.
+- **Win state.** Undo is blocked once the puzzle is won; confirm that still holds.
+- **Statistics.** Whether deep undo affects `attemptRecorded` or the stats.
+- **Screen reader.** Announcements for undo and redo from both buttons and keys (see Screen
+  Reader Improvements above).
+- **Dev tooling.** `sessionCodec.js`, `machine.js` and the recorder serialize `undoSnapshot`
+  and need the new shape.
