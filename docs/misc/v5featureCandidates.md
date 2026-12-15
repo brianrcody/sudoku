@@ -113,3 +113,35 @@ persisted. Ctrl/Cmd+Shift+Z is deliberately left to the browser.
   Reader Improvements above).
 - **Dev tooling.** `sessionCodec.js`, `machine.js` and the recorder serialize `undoSnapshot`
   and need the new shape.
+
+---
+
+## Coach: Explain Placements Ruled Out by Earlier Eliminations
+
+Agreed as a V5 candidate by the Product Director (2026-12-14). Not a regression, and the
+suggested move is always correct; only the explanation is incomplete.
+
+**Problem.** The analyzer intersects logical candidates with the player's pencil marks
+(`analyzer.js` `analyze()`; trusting erasures is deliberate, `aspec-coach-analyzer.md`
+§902-903, reaffirmed 2026-12-14). The two placement techniques still explain themselves only
+through placed digits:
+
+- **Hidden Single.** Arrows run from a placed *D* to each empty unit member it rules out. A
+  member whose *D* was removed by an earlier elimination gets no arrow and looks like every
+  other unit member. The text ("*D* can only go in one place in this row") does not account
+  for it.
+- **Naked Single.** Cause cells and arrows come from placed peers holding each missing digit.
+  A digit removed from the target only by pencil marks has no cause, and the text ("all other
+  digits appear in this cell's row, column, or box") is false.
+
+Ranks 3 and up are not affected: their text is phrased in candidates, and `autoReveal` is
+required, so the pencil marks on screen are the evidence.
+
+**Direction.** Treat both techniques the same way. Give the cells (Hidden Single) or digits
+(Naked Single) ruled out earlier a distinct visual role, and make the supporting text allow
+for them (e.g. "…or were eliminated earlier"). Explaining *why* each was eliminated is out of
+scope: why a pencil mark was removed is not recorded, and players may erase marks by hand.
+
+**Pipeline.** fspec-002 amendment (visuals, text, screen reader announcement), mockup and
+vspec style, CoachStep schema (new role; `aspec-coach-analyzer.md`, `aspec-coach-ui.md`),
+tspec and tests.
