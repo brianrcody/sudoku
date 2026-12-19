@@ -3,8 +3,11 @@
 **Date:** 2026-12-01; updated 2026-12-18 with a final full run and a delta review (§Final delta).
 **Scope:** coverage, performance and Reviewer sign-off only, as of `5672414`. Replaces V4 versions of
 `CodeCoverageV3.md` and `PerformanceV3.md`. Nothing was rerun for this page; figures come
-from the linked reports. It is not the V4 release sign-off: remaining work is in
-`v4featureCandidates.md`.
+from the linked reports. The release sign-off is recorded below.
+
+**V4 release sign-off: Product Director, 2026-12-18,** after hands-on testing of the deployed
+site, at `45aa2d6` (tagged `v4.0` with this record). Browser coverage accepted as Chromium only;
+no Safari or Firefox pass was made.
 
 ## Coverage
 

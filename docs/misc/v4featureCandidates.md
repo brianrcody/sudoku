@@ -181,7 +181,10 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
 - **Pre-generation cache refill** (`debug-instrumentation-open-items.md` §4.4). Deferred to V5
   (2026-12-01); see `v5featureCandidates.md`.
 
-Not yet decided: Safari and Firefox checks.
+- **Safari and Firefox checks.** Not done: the Product Director accepted Chromium only for V4
+  (2026-12-18).
+
+**V4 closed 2026-12-18:** Product Director sign-off recorded in `SignOffV4.md`; tagged `v4.0`.
 
 ---
 
