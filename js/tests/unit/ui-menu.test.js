@@ -397,6 +397,44 @@ describe('ui/menu.js', () => {
       expect(spy.document).to.equal(0);
       expect(spy.window).to.equal(0);
     });
+
+    it('MN147: arrows held with Alt, Ctrl or Cmd on the button stay with the browser', () => {
+      makeMenuRig();
+      const spy = docKeySpy();
+      cleanups.push(spy.remove);
+      rig.button.focus();
+      const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+      const mods = [{ altKey: true }, { ctrlKey: true }, { metaKey: true }];
+      for (const k of keys) {
+        for (const m of mods) {
+          const what = `${JSON.stringify(m)} + ${k}`;
+          const e = key(rig.button, k, m);
+          expect(e.defaultPrevented, what).to.be.false;
+          expect(isOpen(), what).to.be.false;
+          expect(active(), what).to.equal(rig.button);
+        }
+      }
+      expect(spy.document).to.equal(keys.length * mods.length);
+    });
+
+    it('MN148: arrows held with Alt, Ctrl or Cmd in the open menu keep their default and stay in the menu', () => {
+      makeMenuRig();
+      openByClick();
+      const item = active();
+      expect(rig.menu.contains(item)).to.be.true;
+      const spy = docKeySpy();
+      cleanups.push(spy.remove);
+      for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+        for (const m of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+          const what = `${JSON.stringify(m)} + ${k}`;
+          const e = key(item, k, m);
+          expect(e.defaultPrevented, what).to.be.false;
+          expect(isOpen(), what).to.be.true;
+          expect(active(), what).to.equal(item);
+        }
+      }
+      expect(spy.document).to.equal(0);
+    });
   });
 
   // ── C. State synchronized on open ─────────────────────────────────────────

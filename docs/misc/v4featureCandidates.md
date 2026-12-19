@@ -161,6 +161,10 @@ Raised during the menu shortcut work (fspec-008 A1, 2026-11-28). Details:
   `deploy.txt`, and the README lists what to upload.
 - **Full suite run with a new coverage baseline.** Done 2026-11-29 with A2: 3048 passing,
   0 failing, 8 pending (`coverage-hamburger-menu-a2.md`). Repeat if code changes before V4 closes.
+  Repeated 2026-12-18 after the post-sign-off fixes: 3064 passing, 0 failing, 8 pending, 97.45%
+  branch (`SignOffV4.md`).
+- **Final delta review.** Done 2026-12-18: the four post-sign-off fix commits were reviewed
+  (`review-v4-final-delta.md`); its one blocker, modified arrows swallowed by the menu, is fixed.
 - **Screen reader test,** including the menu, `M`, and both dialogs, which can now take
   focus themselves. Guide: `screen-reader-verification.md`. Product
   Director pass done 2026-11-30: accepted for V4; improvements are a V5 candidate

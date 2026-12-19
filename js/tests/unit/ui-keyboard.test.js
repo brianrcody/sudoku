@@ -421,7 +421,7 @@ describe('ui/keyboard.js', () => {
       });
     }
 
-    it('UK27: Ctrl+Z undoes with a button focused but not with a text control focused', () => {
+    it('UK28: Ctrl+Z undoes with a button focused but not with a text control focused', () => {
       fakeGs.getState().undoSnapshot = {};
       for (const [tag, expected] of [['button', ['UNDO']], ['input', []], ['textarea', []], ['select', []]]) {
         const el = document.createElement(tag);

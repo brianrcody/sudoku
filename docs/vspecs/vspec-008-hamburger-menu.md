@@ -705,7 +705,7 @@ Mockup provenance: the v3 file copies these stylesheets as they stood at `dd1241
 | Remove | `#theme-select` and all its theme and focus variants (`body.theme-* #theme-select`, `.theme-control #theme-select`, `:focus` overrides) |
 | Remove | `.hand-switch`, `.hand-switch-track`, `.hand-switch-thumb` and all their state, theme, reduced-motion and `@media (max-width: 780px)` rules |
 | Keep | `.numpad`, `.numpad-digits`, `.numpad-bottom-row2`, `.btn*` and the rest unchanged |
-| Add | `.numpad-tools`, `.numpad-tools::before`, `.tool-group`, `.tool-group .btn` (§6.2) |
+| Add | `.numpad-tools`, `.tool-group + .tool-group::before`, `.tool-group`, `.tool-group .btn` (§6.2) |
 | Add | Coffee focus rules for `.numpad .btn` and `.next-game .btn-new` (§8.3). These may sit with the menu rules instead |
 
 ### 12.4 `css/stats.css`

@@ -541,6 +541,9 @@ Placed in `.difficulty-row` above the grid in `.left-col`.
 
 ## 8. Responsive Breakpoints
 
+> **Superseded for §8.1–§8.2.** The breakpoint is now 780px and the wide/narrow layouts
+> are defined by vspec-004 §3 and vspec-008 §2. The values below record the V1 design.
+
 ### 8.1 Desktop (default, `> 720px`)
 
 - `.game-area`: `flex-direction: row`, grid left, controls right

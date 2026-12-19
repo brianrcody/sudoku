@@ -246,6 +246,9 @@ function _onMediaChange() {
 // ── Keyboard ──────────────────────────────────────────────────────────────
 
 function _onButtonKeydown(e) {
+  // Modified arrows stay with the browser (fspec-001 §5.2), e.g. Alt+Left goes back.
+  // Enter and Space are not exempt: a modified press could still synthesize a click.
+  if (e.key.startsWith('Arrow') && (e.altKey || e.ctrlKey || e.metaKey)) return;
   if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
     // Handled in keydown so the browser never synthesizes a click: opening from
     // the keyboard must not reach the grid's deselecting click listener.
@@ -270,6 +273,8 @@ function _onMenuKeydown(e) {
   // document listener, so stopping propagation here keeps all of them from
   // seeing keys pressed on a menu item (fspec-008 §9.1).
   e.stopPropagation();
+  // As on the button: modified arrows keep their browser default (fspec-001 §5.2).
+  if (e.key.startsWith('Arrow') && (e.altKey || e.ctrlKey || e.metaKey)) return;
 
   const visible = _visibleItems();
   const idx = visible.indexOf(_current);

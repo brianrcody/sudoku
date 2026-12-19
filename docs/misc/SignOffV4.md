@@ -1,6 +1,6 @@
 # V4 Coverage, Performance and Review Sign-Off
 
-**Date:** 2026-12-01
+**Date:** 2026-12-01; updated 2026-12-18 with a final full run and a delta review (§Final delta).
 **Scope:** coverage, performance and Reviewer sign-off only, as of `5672414`. Replaces V4 versions of
 `CodeCoverageV3.md` and `PerformanceV3.md`. Nothing was rerun for this page; figures come
 from the linked reports. It is not the V4 release sign-off: remaining work is in
@@ -11,9 +11,10 @@ from the linked reports. It is not the V4 release sign-off: remaining work is in
 **Accepted under the V4 waiver** (Product Director, 2026-11-27): 100% branch on new and
 changed code; the project-wide shortfall goes to the post-V4 point release.
 
-Current baseline: 98.78% statement, 97.43% branch, 98.95% function
-([Quick keys (A2)](coverage-hamburger-menu-a2.md)). Later commits change no application JS.
-Latest recorded suite run: 3048 passing, 0 failing, 8 pending (`ecc73ae` commit message).
+Current baseline: 98.78% statement, 97.45% branch, 98.95% function, from the final V4 run
+on 2026-12-18 (the four post-sign-off fixes plus the delta-review fix; see Final delta
+below). Suite: 3064 passing, 0 failing, 8 pending. The earlier A2 baseline was 97.43%
+branch ([Quick keys (A2)](coverage-hamburger-menu-a2.md)).
 
 | Feature | Branch, project-wide | Report |
 |---|---|---|
@@ -24,6 +25,7 @@ Latest recorded suite run: 3048 passing, 0 failing, 8 pending (`ecc73ae` commit 
 | Hamburger menu | 97.25% | [coverage](coverage-hamburger-menu.md) |
 | Menu shortcut `M` (A1) | 97.39% / 97.37%, two runs | [coverage](coverage-hamburger-menu-a1.md) |
 | Quick keys (A2) | 97.43%, one run | [coverage](coverage-hamburger-menu-a2.md) |
+| Final V4 (2026-12-18) | 97.45%, one run | this page |
 
 ## Performance
 
@@ -55,6 +57,7 @@ page; the commits touching `js/` (tests excluded), `css/` and `index.html` from 
 | Hamburger menu | `c077ddf` | [v2](review-hamburger-menu-v2.md), on top of [v1](review-hamburger-menu-v1.md) |
 | Menu shortcut `M` (A1) | `0090c48` | [v3](review-hamburger-menu-v3.md) |
 | Quick keys (A2) | `4dd7d83` | [v4](review-hamburger-menu-v4.md), delta recheck included |
+| Final delta: post-sign-off fixes | `f1c21a1`, `c258759`, `d72cf30`, `20c1a96` | [final delta](review-v4-final-delta.md): one blocker, fixed; see its Disposition |
 
 **Debug instrumentation blocker B1.** v1 withheld sign-off over one blocker. The Product Director
 withdrew it on 2026-11-16 (fspec-007 D-36). v2 checked the result and the five scheduled fixes
@@ -69,6 +72,14 @@ and signed off at `35c25e5`.
   (difficulty change), `cfd6809` and `ee5e5be` (coach text), `9dbe179` (dialog and key
   handling), `ecc73ae` (live region role). Their inclusion under that rule is the
   Orchestrator's classification.
+
+## Final delta (2026-12-18)
+
+Before the V4 release sign-off, the four application-code commits after `0536832` were
+reviewed (table above). The Reviewer's one blocker (the menu button, and as hands-on testing
+showed, the open menu, swallowed Alt+Left/Right; fspec-001 §5.2) and three doc and test-ID items were fixed. The final full run passed with the
+coverage above, and every budgeted performance line stayed within its bound (share link load
+during Diabolical generation: 504 ms, page boot included).
 
 ## Limits
 
